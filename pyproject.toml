@@ -5,7 +5,7 @@ description = "Weekly climate data import into DHIS2 through Open Climate Servic
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
-authors = [{ name = "HISP DRC engineering team" }]
+authors = [{ name = "Ebed Meleck Makoso" }, { name = "HISP RDC Engineering Team" }]
 keywords = ["dhis2", "climate", "era5-land", "chirps", "public-health"]
 requires-python = ">=3.12"
 dependencies = [
