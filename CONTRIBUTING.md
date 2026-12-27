@@ -13,9 +13,12 @@ Unit tests do not require secrets or access to a remote instance.
 ## Required checks
 
 ```bash
+make lint
 make check
 git diff --check
 ```
+
+`make format` fixes most style errors. CI runs the same checks on every pull request.
 
 A dependency change must also update `uv.lock`:
 
@@ -61,4 +64,8 @@ Every new operator option must update at least:
 ## Pull requests
 
 A pull request must explain the problem, the safety strategy, the checks performed, and any server
-migration steps. Avoid unrelated refactoring in a focused change.
+migration steps. Avoid unrelated refactoring in a focused change. Describe the change under
+`Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+
+Contributions are published under the project's [AGPL-3.0-or-later](LICENSE) license. Everyone taking
+part follows the [code of conduct](CODE_OF_CONDUCT.md).

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
 import fcntl
-from pathlib import Path
 import time
-from typing import Iterator, TextIO
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import TextIO
 
 from .errors import PipelineError, TransientPipelineError
 
@@ -20,9 +21,7 @@ def exclusive_lock(
 ) -> Iterator[None]:
     """Hold an exclusive process lock for the duration of the context."""
     if transient_when_busy and wait_when_busy:
-        raise PipelineError(
-            "A lock cannot both fail transiently and wait when it is busy."
-        )
+        raise PipelineError("A lock cannot both fail transiently and wait when it is busy.")
     if poll_interval_seconds <= 0:
         raise PipelineError("Lock poll interval must be greater than zero.")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -36,12 +35,8 @@ def exclusive_lock(
                 if wait_when_busy:
                     time.sleep(poll_interval_seconds)
                     continue
-                error_type = (
-                    TransientPipelineError if transient_when_busy else PipelineError
-                )
-                raise error_type(
-                    f"Cannot start {purpose}: lock already held at {path}."
-                ) from exc
+                error_type = TransientPipelineError if transient_when_busy else PipelineError
+                raise error_type(f"Cannot start {purpose}: lock already held at {path}.") from exc
         handle.seek(0)
         handle.truncate()
         handle.write(f"purpose={purpose}\n")
@@ -70,8 +65,7 @@ def concurrency_slot(
     slot_dir = root / "locks" / "concurrency"
     slot_dir.mkdir(parents=True, exist_ok=True)
     handles: list[TextIO] = [
-        (slot_dir / f"slot-{index}.lock").open("a+", encoding="utf-8")
-        for index in range(maximum)
+        (slot_dir / f"slot-{index}.lock").open("a+", encoding="utf-8") for index in range(maximum)
     ]
     selected: tuple[int, TextIO] | None = None
     try:

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from contextlib import closing
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import json
-from pathlib import Path
 import sqlite3
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 
@@ -83,7 +83,7 @@ class RunJournal:
                 """,
                 (
                     run_id,
-                    datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                    datetime.now(UTC).replace(microsecond=0).isoformat(),
                     command,
                     fingerprint.value(),
                     fingerprint.dataset_id,
@@ -180,7 +180,7 @@ class TransferRunJournal:
                 """,
                 (
                     run_id,
-                    datetime.now(timezone.utc).isoformat(),
+                    datetime.now(UTC).isoformat(),
                     fingerprint.scenario_id,
                     fingerprint.job_id,
                     fingerprint.source_instance,
@@ -596,16 +596,12 @@ class TransferRunJournal:
             )
             columns = {
                 str(row[1])
-                for row in connection.execute(
-                    "pragma table_info(transfer_windows)"
-                ).fetchall()
+                for row in connection.execute("pragma table_info(transfer_windows)").fetchall()
             }
             if "duration_seconds" not in columns:
-                connection.execute(
-                    "alter table transfer_windows add column duration_seconds real"
-                )
+                connection.execute("alter table transfer_windows add column duration_seconds real")
             connection.commit()
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()

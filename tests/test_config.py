@@ -1,6 +1,6 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from dhis2_climate_import.config import load_pipeline_config
 
@@ -41,7 +41,9 @@ imports:
         self.assertEqual(config.dhis2.climate_data_set, "CCH_DAILY")
         self.assertEqual(config.dhis2.climate_data_sets, ("CCH_DAILY", "CCH_WEEKLY"))
         self.assertTrue(config.dhis2.preheat_cache)
-        self.assertEqual(config.get_job("precipitation_daily").dataset_id, "chirps3_precipitation_daily")
+        self.assertEqual(
+            config.get_job("precipitation_daily").dataset_id, "chirps3_precipitation_daily"
+        )
         self.assertEqual(config.get_job("precipitation_daily").data_set, "CCH_DAILY")
 
 

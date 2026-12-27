@@ -1,6 +1,6 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from dhis2_climate_import.errors import PipelineError
 from dhis2_climate_import.transfer_config import (
@@ -229,9 +229,7 @@ jobs:
             "Temporary hierarchy review",
         )
         self.assertTrue(job.organisation_units.synchronization.enabled)
-        self.assertFalse(
-            job.organisation_units.synchronization.run_before_transfer
-        )
+        self.assertFalse(job.organisation_units.synchronization.run_before_transfer)
         self.assertEqual(
             job.organisation_units.synchronization.conflict_policy,
             "block",
@@ -240,9 +238,7 @@ jobs:
         self.assertTrue(job.organisation_units.synchronization.require_same_name)
         self.assertTrue(job.organisation_units.synchronization.require_same_code)
         self.assertFalse(job.organisation_units.synchronization.allow_root_creation)
-        self.assertTrue(
-            job.organisation_units.synchronization.attach_to_target_data_set
-        )
+        self.assertTrue(job.organisation_units.synchronization.attach_to_target_data_set)
         self.assertEqual(job.transfer.chunk_size, 100)
         self.assertEqual(job.transfer.source_period_batch_size, 13)
         self.assertEqual(job.transfer.execution.period_batch_size, 13)
@@ -250,9 +246,7 @@ jobs:
         self.assertTrue(job.transfer.execution.resume)
         self.assertEqual(job.transfer.retry.attempts, 5)
         self.assertEqual(scenario.max_parallel_jobs, 1)
-        self.assertTrue(
-            scenario.metadata.synchronization.historical_data_elements.enabled
-        )
+        self.assertTrue(scenario.metadata.synchronization.historical_data_elements.enabled)
         self.assertEqual(
             scenario.metadata.synchronization.historical_data_elements.uid_collision_strategy,
             "clone",
@@ -297,10 +291,7 @@ jobs:
             scenario = load_transfer_scenario(path)
 
         self.assertEqual(
-            [
-                job.organisation_units.synchronization.conflict_policy
-                for job in scenario.jobs
-            ],
+            [job.organisation_units.synchronization.conflict_policy for job in scenario.jobs],
             ["exclude", "exclude"],
         )
 

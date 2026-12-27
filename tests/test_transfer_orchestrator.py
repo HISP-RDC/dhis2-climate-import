@@ -1,7 +1,7 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 from dhis2_climate_import.dhis2 import DataSetRef
@@ -144,9 +144,7 @@ class TransferOrchestratorTests(unittest.TestCase):
             self.assertEqual(result["sourceDataValueCount"], 120)
             self.assertEqual(result["targetDataValueCount"], 108)
             self.assertEqual(
-                result["historicalDataValueQuarantine"][
-                    "quarantinedDataValueCount"
-                ],
+                result["historicalDataValueQuarantine"]["quarantinedDataValueCount"],
                 12,
             )
 
@@ -202,9 +200,7 @@ class TransferOrchestratorTests(unittest.TestCase):
                     target,
                     job_id="hospital",
                     apply=False,
-                    window_runner=lambda *_args: self.fail(
-                        "value export must not run"
-                    ),
+                    window_runner=lambda *_args: self.fail("value export must not run"),
                 )
 
             reconcile_units.assert_called_once()

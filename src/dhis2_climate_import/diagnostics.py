@@ -8,7 +8,6 @@ from urllib.request import Request, urlopen
 from .dhis2_auth import auth_headers
 from .errors import PipelineError
 
-
 COMMON_CONTEXTS = ("dhis", "dhis2", "hmis", "snis")
 DIAGNOSTIC_PATHS = ("/api/system/info", "/api/me")
 
@@ -51,8 +50,7 @@ def diagnose_dhis2_access(
             "authMethod": env.get("DHIS2_AUTH_METHOD", "auto"),
             "hasPat": bool(env.get("DHIS2_PAT", "").strip()),
             "hasBasicCredentials": bool(
-                env.get("DHIS2_USERNAME", "").strip()
-                and env.get("DHIS2_PASSWORD", "").strip()
+                env.get("DHIS2_USERNAME", "").strip() and env.get("DHIS2_PASSWORD", "").strip()
             ),
             "authUsable": auth_error is None,
             "authError": auth_error,
@@ -125,7 +123,11 @@ def probe_url(
 
 
 def summarise_probes(probes: list[dict[str, Any]]) -> str:
-    ok = [probe for probe in probes if probe.get("looksLikeDhis2Json") and probe.get("statusCode") == 200]
+    ok = [
+        probe
+        for probe in probes
+        if probe.get("looksLikeDhis2Json") and probe.get("statusCode") == 200
+    ]
     if ok:
         return f"DHIS2 API reachable at {ok[0]['url']}."
     nginx = [probe for probe in probes if probe.get("looksLikeNginxHtml")]

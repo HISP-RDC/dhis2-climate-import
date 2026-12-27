@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+type: software
+title: DHIS2 Climate Import
+abstract: >-
+  A command-line tool that imports weekly climate data into DHIS2 through Open
+  Climate Service, and transfers aggregate Data Sets between DHIS2 instances.
+authors:
+  - name: HISP DRC engineering team
+version: 0.1.0
+license: AGPL-3.0-or-later
+repository-code: https://github.com/HISP-RDC/dhis2-climate-import
+keywords:
+  - DHIS2
+  - climate
+  - public health
+  - CHIRPS
+  - ERA5-Land

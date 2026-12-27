@@ -27,6 +27,9 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked --python 3.12
 
+      - name: Check code style
+        run: make lint
+
       - name: Run checks
         run: make check
 
@@ -36,4 +39,5 @@ jobs:
       - name: Verify installed CLI
         run: |
           .venv/bin/dhis2-climate-import --help
-          .venv/bin/dhis2-climate-import list-jobs --ids-only
+          .venv/bin/dhis2-climate-import \
+            --config config/import-pipeline.yaml.example list-jobs --ids-only

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -81,24 +81,23 @@ def load_org_units_cache(
     geojson_path, manifest_path = org_unit_cache_paths(root_dir, level)
     if not geojson_path.exists() or not manifest_path.exists():
         raise PipelineError(
-            f"Org unit cache for level {level} is missing. "
-            f"Run: cache-org-units --level {level}"
+            f"Org unit cache for level {level} is missing. Run: cache-org-units --level {level}"
         )
     geojson = _read_json(geojson_path)
     manifest = _read_json(manifest_path)
     _validate_manifest_age(manifest, max_age_hours, manifest_path)
 
     if manifest.get("level") != level:
-        raise PipelineError(f"Org unit cache manifest level does not match requested level {level}.")
+        raise PipelineError(
+            f"Org unit cache manifest level does not match requested level {level}."
+        )
     if manifest.get("geojsonSha256") != sha256_file(geojson_path):
         raise PipelineError("Org unit cache hash mismatch. Refresh the org unit cache.")
     features = geojson.get("features")
     if not isinstance(features, list) or not features:
         raise PipelineError("Org unit cache has no GeoJSON features.")
     missing_geometry = [
-        feature.get("id", "<unknown>")
-        for feature in features
-        if not feature.get("geometry")
+        feature.get("id", "<unknown>") for feature in features if not feature.get("geometry")
     ]
     if missing_geometry:
         preview = ", ".join(str(item) for item in missing_geometry[:10])
@@ -191,7 +190,7 @@ def sha256_file(path: Path) -> str:
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def _org_unit_to_feature(unit: dict[str, Any], level: int) -> dict[str, Any]:
@@ -219,7 +218,7 @@ def _validate_manifest_age(manifest: dict[str, Any], max_age_hours: int, path: P
     if not isinstance(generated_at, str):
         raise PipelineError(f"Org unit cache manifest is missing generatedAt: {path}")
     parsed = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
-    age_hours = (datetime.now(timezone.utc) - parsed).total_seconds() / 3600
+    age_hours = (datetime.now(UTC) - parsed).total_seconds() / 3600
     if age_hours > max_age_hours:
         raise PipelineError(
             f"Org unit cache is {age_hours:.1f} hours old, above the "

@@ -1,13 +1,12 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import re
 from typing import Any
 
 from .config import load_structured_config
 from .errors import PipelineError
-
 
 _SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 _PERIOD_TYPES = {"day", "week", "month", "year"}
@@ -117,9 +116,7 @@ class MetadataSynchronizationPolicy:
     require_no_data_values: bool = True
     require_no_other_dataset_memberships: bool = True
     require_same_identity: bool = True
-    historical_data_elements: HistoricalDataElementPolicy = (
-        HistoricalDataElementPolicy()
-    )
+    historical_data_elements: HistoricalDataElementPolicy = HistoricalDataElementPolicy()
 
 
 @dataclass(frozen=True)
@@ -160,9 +157,7 @@ class OrganisationUnitPolicy:
     include_children: bool = False
     mapping_strategy: str = "uid"
     batch_size: int = 40
-    synchronization: OrganisationUnitSynchronizationPolicy = (
-        OrganisationUnitSynchronizationPolicy()
-    )
+    synchronization: OrganisationUnitSynchronizationPolicy = OrganisationUnitSynchronizationPolicy()
 
 
 @dataclass(frozen=True)
@@ -354,14 +349,11 @@ def load_transfer_scenario(path: str | Path) -> TransferScenario:
     incompatible_policy = str(incompatible_raw.get("policy", "safe_repair")).lower()
     if incompatible_policy not in {"block", "safe_repair"}:
         raise PipelineError(
-            "target.metadata.synchronization.incompatible.policy must be block or "
-            "safe_repair."
+            "target.metadata.synchronization.incompatible.policy must be block or safe_repair."
         )
     historical_strategy = str(historical_raw.get("strategy", "versioned")).lower()
     if historical_strategy != "versioned":
-        raise PipelineError(
-            "Only historical_data_elements.strategy=versioned is supported."
-        )
+        raise PipelineError("Only historical_data_elements.strategy=versioned is supported.")
     historical_uid_collision_strategy = str(
         historical_raw.get("uid_collision_strategy", "block")
     ).lower()
@@ -386,22 +378,16 @@ def load_transfer_scenario(path: str | Path) -> TransferScenario:
                 synchronization_raw.get("attach_compatible_data_elements", True)
             ),
             incompatible_policy=incompatible_policy,
-            require_no_data_values=_boolean(
-                incompatible_raw.get("require_no_data_values", True)
-            ),
+            require_no_data_values=_boolean(incompatible_raw.get("require_no_data_values", True)),
             require_no_other_dataset_memberships=_boolean(
                 incompatible_raw.get("require_no_other_dataset_memberships", True)
             ),
-            require_same_identity=_boolean(
-                incompatible_raw.get("require_same_identity", True)
-            ),
+            require_same_identity=_boolean(incompatible_raw.get("require_same_identity", True)),
             historical_data_elements=HistoricalDataElementPolicy(
                 enabled=_boolean(historical_raw.get("enabled", True)),
                 strategy=historical_strategy,
                 uid_collision_strategy=historical_uid_collision_strategy,
-                name_suffix=str(
-                    historical_raw.get("name_suffix", " — Historical")
-                ),
+                name_suffix=str(historical_raw.get("name_suffix", " — Historical")),
             ),
         ),
     )
@@ -417,9 +403,7 @@ def load_transfer_scenario(path: str | Path) -> TransferScenario:
             "require_no_other_dataset_memberships and require_same_identity to remain true."
         )
     if metadata.import_strategy not in {"CREATE", "CREATE_AND_UPDATE"}:
-        raise PipelineError(
-            "target.metadata.import.strategy must be CREATE or CREATE_AND_UPDATE."
-        )
+        raise PipelineError("target.metadata.import.strategy must be CREATE or CREATE_AND_UPDATE.")
 
     default_ou = _mapping(target_raw.get("organisation_units", {}), "target.organisation_units")
     default_transfer = _mapping(root.get("transfer", {}), "transfer")
@@ -504,12 +488,8 @@ def _parse_job(
     data_elements_raw = _mapping(raw.get("data_elements", {}), "data_elements")
     discovery_mode = str(data_elements_raw.get("discovery", "linked_to_dataset"))
     if discovery_mode != "linked_to_dataset":
-        raise PipelineError(
-            f"jobs.{job_id}.data_elements.discovery must be linked_to_dataset."
-        )
-    de_scheme = data_elements_raw.get(
-        "mapping_strategy", mapping_raw.get("data_elements", "uid")
-    )
+        raise PipelineError(f"jobs.{job_id}.data_elements.discovery must be linked_to_dataset.")
+    de_scheme = data_elements_raw.get("mapping_strategy", mapping_raw.get("data_elements", "uid"))
     id_schemes = IdSchemePolicy(
         data_elements=_id_scheme(de_scheme, f"jobs.{job_id}.data_elements"),
         organisation_units=_id_scheme(
@@ -524,9 +504,7 @@ def _parse_job(
             mapping_raw.get("attribute_option_combos", "uid"),
             f"jobs.{job_id}.attribute_option_combos",
         ),
-        data_sets=_id_scheme(
-            mapping_raw.get("data_sets", "uid"), f"jobs.{job_id}.data_sets"
-        ),
+        data_sets=_id_scheme(mapping_raw.get("data_sets", "uid"), f"jobs.{job_id}.data_sets"),
     )
 
     job_transfer_raw = _mapping(raw.get("transfer", {}), f"jobs.{job_id}.transfer")
@@ -609,9 +587,7 @@ def _parse_job(
                 ),
                 f"jobs.{job_id}.transfer.execution.period_batch_size",
             ),
-            process_isolation=_boolean(
-                execution_raw.get("process_isolation", True)
-            ),
+            process_isolation=_boolean(execution_raw.get("process_isolation", True)),
             resume=_boolean(execution_raw.get("resume", True)),
             resume_chunks=_boolean(execution_raw.get("resume_chunks", True)),
             stop_on_error=_boolean(execution_raw.get("stop_on_error", True)),
@@ -632,8 +608,7 @@ def _parse_job(
         )
     if transfer.import_strategy not in {"CREATE", "UPDATE", "CREATE_AND_UPDATE"}:
         raise PipelineError(
-            f"jobs.{job_id}.transfer.import_strategy must be CREATE, UPDATE or "
-            "CREATE_AND_UPDATE."
+            f"jobs.{job_id}.transfer.import_strategy must be CREATE, UPDATE or CREATE_AND_UPDATE."
         )
 
     organisation_unit_conflict_policy = str(
@@ -646,13 +621,9 @@ def _parse_job(
         )
     organisation_unit_synchronization = OrganisationUnitSynchronizationPolicy(
         enabled=_boolean(ou_synchronization_raw.get("enabled", False)),
-        run_before_transfer=_boolean(
-            ou_synchronization_raw.get("run_before_transfer", False)
-        ),
+        run_before_transfer=_boolean(ou_synchronization_raw.get("run_before_transfer", False)),
         conflict_policy=organisation_unit_conflict_policy,
-        create_missing=_boolean(
-            ou_synchronization_raw.get("create_missing", True)
-        ),
+        create_missing=_boolean(ou_synchronization_raw.get("create_missing", True)),
         require_same_name=_boolean(
             ou_synchronization_raw.get(
                 "require_same_name",
@@ -665,15 +636,11 @@ def _parse_job(
                 ou_synchronization_raw.get("require_same_identity", True),
             )
         ),
-        allow_root_creation=_boolean(
-            ou_synchronization_raw.get("allow_root_creation", False)
-        ),
+        allow_root_creation=_boolean(ou_synchronization_raw.get("allow_root_creation", False)),
         attach_to_target_data_set=_boolean(
             ou_synchronization_raw.get("attach_to_target_data_set", True)
         ),
-        preserve_geometry=_boolean(
-            ou_synchronization_raw.get("preserve_geometry", True)
-        ),
+        preserve_geometry=_boolean(ou_synchronization_raw.get("preserve_geometry", True)),
     )
     if (
         organisation_unit_synchronization.run_before_transfer
@@ -804,9 +771,7 @@ def _non_negative_int(value: Any, label: str) -> int:
     except (TypeError, ValueError) as exc:
         raise PipelineError(f"Configuration field '{label}' must be an integer.") from exc
     if result < 0:
-        raise PipelineError(
-            f"Configuration field '{label}' must be greater than or equal to zero."
-        )
+        raise PipelineError(f"Configuration field '{label}' must be greater than or equal to zero.")
     return result
 
 
@@ -865,9 +830,7 @@ def _validate_safe_id(value: str, label: str) -> None:
         )
 
 
-def _required_env(
-    env: dict[str, str], variable: str | None, profile_id: str, label: str
-) -> str:
+def _required_env(env: dict[str, str], variable: str | None, profile_id: str, label: str) -> str:
     if not variable:
         raise PipelineError(f"Instance profile '{profile_id}' does not configure its {label}.")
     value = env.get(variable, "").strip()

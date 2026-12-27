@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import textwrap
 import unittest
-
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 QUEUE_SCRIPT = PROJECT_ROOT / "deploy" / "systemd" / "dhis2-transfer-queue.sh"
@@ -100,16 +99,12 @@ class SystemdTransferQueueTests(unittest.TestCase):
                 env=environment,
             )
             calls = (
-                calls_path.read_text(encoding="utf-8").splitlines()
-                if calls_path.exists()
-                else []
+                calls_path.read_text(encoding="utf-8").splitlines() if calls_path.exists() else []
             )
             return result, calls
 
     def test_runs_jobs_in_declared_order(self) -> None:
-        result, calls = self._run_queue(
-            jobs="hospital_service sigl_fosa weekly_climate"
-        )
+        result, calls = self._run_queue(jobs="hospital_service sigl_fosa weekly_climate")
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(

@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
 import re
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from .errors import PipelineError
-
 
 _ENV_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-(.*?))?\}")
 
@@ -155,7 +154,9 @@ def _parse_import_job(item: Any) -> ImportJobConfig:
         default_end=_optional_str(raw.get("default_end")),
         default_start_period=_optional_str(raw.get("default_start_period")),
         default_end_period=_optional_str(raw.get("default_end_period")),
-        org_unit_level=_optional_int(raw.get("org_unit_level"), f"imports.{raw['id']}.org_unit_level"),
+        org_unit_level=_optional_int(
+            raw.get("org_unit_level"), f"imports.{raw['id']}.org_unit_level"
+        ),
         expected_org_units_with_geometry=_optional_int(
             raw.get("expected_org_units_with_geometry"),
             f"imports.{raw['id']}.expected_org_units_with_geometry",

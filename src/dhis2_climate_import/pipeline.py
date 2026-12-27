@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 from typing import Any
 
 from .cache import (
@@ -71,9 +71,7 @@ def resolve_import_context(
             f"Import job '{job.id}' needs --start and --end or default_start/default_end."
         )
 
-    resolved_org_unit_level = (
-        org_unit_level or job.org_unit_level or config.dhis2.org_unit_level
-    )
+    resolved_org_unit_level = org_unit_level or job.org_unit_level or config.dhis2.org_unit_level
     resolved_data_set = data_set or job.data_set or config.dhis2.climate_data_set
     data_elements_payload = load_data_elements_cache_payload(config.root_dir)
     _validate_data_set_cache_scope(
@@ -242,12 +240,11 @@ def import_job(
             write_report(config.root_dir, f"{current_run_id}-payload", payload)
 
         responses: list[Any] = []
-        for chunk_index, chunk in enumerate(_chunk_payload(payload, config.dhis2.chunk_size), start=1):
+        for chunk_index, chunk in enumerate(
+            _chunk_payload(payload, config.dhis2.chunk_size), start=1
+        ):
             chunk_data_values = chunk.get("dataValues", [])
-            async_mode = (
-                not dry_run
-                and len(chunk_data_values) >= config.dhis2.async_threshold
-            )
+            async_mode = not dry_run and len(chunk_data_values) >= config.dhis2.async_threshold
             response = dhis2.import_data_value_set(
                 chunk,
                 dry_run=dry_run,
@@ -550,21 +547,23 @@ def _validate_data_element_data_set_membership(
     if scope in {None, "all", "legacy"}:
         return
     memberships = [
-        item
-        for item in data_element.get("dataSetMemberships", [])
-        if isinstance(item, dict)
+        item for item in data_element.get("dataSetMemberships", []) if isinstance(item, dict)
     ]
     if memberships:
         if any(_data_set_matches(item, data_set) for item in memberships):
             return
-        element_name = data_element.get("code") or data_element.get("id") or data_element.get("name")
+        element_name = (
+            data_element.get("code") or data_element.get("id") or data_element.get("name")
+        )
         raise PipelineError(
             f"Data element '{element_name}' is not linked to cached DHIS2 data set '{data_set}'. "
             "Refresh the data element cache for the selected data set or update the job mapping."
         )
 
     if len(_cache_data_sets(payload)) > 1:
-        element_name = data_element.get("code") or data_element.get("id") or data_element.get("name")
+        element_name = (
+            data_element.get("code") or data_element.get("id") or data_element.get("name")
+        )
         raise PipelineError(
             f"Data element '{element_name}' has no cached data set membership metadata. "
             f"Refresh explicitly: cache-data-elements --data-set {data_set} --refresh"

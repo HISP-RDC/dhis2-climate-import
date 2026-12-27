@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from email.message import EmailMessage
 import mimetypes
-from pathlib import Path
 import re
 import smtplib
 import socket
 import ssl
-from typing import Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from email.message import EmailMessage
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from .email_templates import (
@@ -19,7 +19,6 @@ from .email_templates import (
     render_user_email,
 )
 from .errors import PipelineError
-
 
 _TRUE_VALUES = {"1", "true", "yes", "on"}
 _FALSE_VALUES = {"0", "false", "no", "off"}
@@ -50,9 +49,7 @@ class ClimateEmailSettings:
     def from_env(cls, env: Mapping[str, str]) -> ClimateEmailSettings:
         security = env.get("DHIS2_CLIMATE_SMTP_SECURITY", "starttls").strip().lower()
         if security not in {"starttls", "ssl", "none"}:
-            raise PipelineError(
-                "DHIS2_CLIMATE_SMTP_SECURITY must be starttls, ssl, or none."
-            )
+            raise PipelineError("DHIS2_CLIMATE_SMTP_SECURITY must be starttls, ssl, or none.")
 
         default_port = "465" if security == "ssl" else "587"
         port = _positive_int(
@@ -87,8 +84,7 @@ class ClimateEmailSettings:
         logo_value = env.get("DHIS2_CLIMATE_EMAIL_LOGO_PATH", "").strip()
         logo_path = Path(logo_value).expanduser() if logo_value else _DEFAULT_LOGO_PATH
         brand = EmailBrand(
-            name=env.get("DHIS2_CLIMATE_EMAIL_BRAND_NAME", "HISP RDC").strip()
-            or "HISP RDC",
+            name=env.get("DHIS2_CLIMATE_EMAIL_BRAND_NAME", "HISP RDC").strip() or "HISP RDC",
             locale=env.get("DHIS2_CLIMATE_EMAIL_LOCALE", "en").strip() or "en",
             primary_color=_color(
                 "DHIS2_CLIMATE_EMAIL_PRIMARY_COLOR",
@@ -155,9 +151,7 @@ class ClimateEmailSettings:
 
     def validate_smtp(self) -> None:
         if not self.sender:
-            raise PipelineError(
-                "DHIS2_CLIMATE_EMAIL_FROM is required when SMTP username is empty."
-            )
+            raise PipelineError("DHIS2_CLIMATE_EMAIL_FROM is required when SMTP username is empty.")
         if not self.smtp_host:
             raise PipelineError("DHIS2_CLIMATE_SMTP_HOST is required.")
         if self.logo_path is not None:
@@ -257,8 +251,10 @@ def _build_deliveries(
     users_requested = audience in {"all", "users"}
     admin_enabled = (
         context.outcome == "test"
-        or context.outcome == "success" and settings.notify_admins_on_success
-        or context.outcome == "failure" and settings.notify_admins_on_failure
+        or context.outcome == "success"
+        and settings.notify_admins_on_success
+        or context.outcome == "failure"
+        and settings.notify_admins_on_failure
     )
     users_enabled = context.outcome in {"success", "test"} and (
         force or settings.notify_users_on_success
@@ -266,9 +262,7 @@ def _build_deliveries(
 
     if admin_requested and (force or admin_enabled):
         if not settings.admin_recipients:
-            raise PipelineError(
-                "DHIS2_CLIMATE_ADMIN_EMAIL_TO must contain at least one address."
-            )
+            raise PipelineError("DHIS2_CLIMATE_ADMIN_EMAIL_TO must contain at least one address.")
         deliveries.append(
             _delivery(
                 "admins",
@@ -279,9 +273,7 @@ def _build_deliveries(
         )
     if users_requested and users_enabled:
         if not settings.user_recipients:
-            raise PipelineError(
-                "DHIS2_CLIMATE_USER_EMAIL_TO must contain at least one address."
-            )
+            raise PipelineError("DHIS2_CLIMATE_USER_EMAIL_TO must contain at least one address.")
         deliveries.append(
             _delivery(
                 "users",

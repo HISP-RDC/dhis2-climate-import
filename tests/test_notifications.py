@@ -85,24 +85,26 @@ class ClimateEmailNotificationTests(unittest.TestCase):
         self.assertNotIn("ops@example.org", str(message))
 
     def test_notification_failure_is_actionable_and_hides_password(self) -> None:
-        with patch(
-            "dhis2_climate_import.notifications.smtplib.SMTP",
-            side_effect=OSError("connection refused"),
+        with (
+            patch(
+                "dhis2_climate_import.notifications.smtplib.SMTP",
+                side_effect=OSError("connection refused"),
+            ),
+            self.assertRaisesRegex(PipelineError, "connection refused") as raised,
         ):
-            with self.assertRaisesRegex(PipelineError, "connection refused") as raised:
-                send_climate_pipeline_notification(
-                    _smtp_env(),
-                    outcome="success",
-                    exit_status=0,
-                    started_at="2026-11-18T00:00:00Z",
-                    finished_at="2026-11-18T00:05:00Z",
-                )
+            send_climate_pipeline_notification(
+                _smtp_env(),
+                outcome="success",
+                exit_status=0,
+                started_at="2026-11-18T00:00:00Z",
+                finished_at="2026-11-18T00:05:00Z",
+            )
 
         self.assertNotIn("secret", str(raised.exception))
 
     def test_admin_host_defaults_to_dhis2_instance_instead_of_vps(self) -> None:
         env = _smtp_env()
-        env["DHIS2_BASE_URL"] = "https://sante-climate.hispdrc.org/dhis2"
+        env["DHIS2_BASE_URL"] = "https://climate.example.org/dhis2"
         client = MagicMock()
         context = MagicMock()
         context.__enter__.return_value = client
@@ -130,14 +132,14 @@ class ClimateEmailNotificationTests(unittest.TestCase):
             )
 
         message = client.send_message.call_args.args[0]
-        self.assertEqual(result["host"], "sante-climate.hispdrc.org")
-        self.assertIn("sante-climate.hispdrc.org", message["Subject"])
+        self.assertEqual(result["host"], "climate.example.org")
+        self.assertIn("climate.example.org", message["Subject"])
         self.assertNotIn("vmi3662353", str(message))
 
     def test_explicit_admin_host_name_overrides_dhis2_base_url(self) -> None:
         env = _smtp_env()
         env["DHIS2_BASE_URL"] = "https://internal-dhis2.example.org"
-        env["DHIS2_CLIMATE_EMAIL_HOST_NAME"] = "sante-climate.hispdrc.org"
+        env["DHIS2_CLIMATE_EMAIL_HOST_NAME"] = "climate.example.org"
         client = MagicMock()
         context = MagicMock()
         context.__enter__.return_value = client
@@ -158,7 +160,7 @@ class ClimateEmailNotificationTests(unittest.TestCase):
                 force=True,
             )
 
-        self.assertEqual(result["host"], "sante-climate.hispdrc.org")
+        self.assertEqual(result["host"], "climate.example.org")
 
     def test_ssl_delivery_uses_smtp_ssl(self) -> None:
         env = _smtp_env()

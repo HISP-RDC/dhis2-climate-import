@@ -1,19 +1,19 @@
 from __future__ import annotations
 
-from collections import Counter, defaultdict
-from copy import deepcopy
-from collections.abc import Callable
-from dataclasses import asdict, dataclass, replace
 import hashlib
-from itertools import product
 import json
-from pathlib import Path
 import re
 import time
-from typing import Any
 import unicodedata
+from collections import Counter, defaultdict
+from collections.abc import Callable
+from copy import deepcopy
+from dataclasses import asdict, dataclass, replace
+from itertools import product
+from pathlib import Path
+from typing import Any
 
-from .dhis2 import DHIS2Client, DataSetRef
+from .dhis2 import DataSetRef, DHIS2Client
 from .errors import PipelineError, TransientPipelineError
 from .http import HttpRequestError, is_timeout_or_gateway_error, is_transient_http_error
 from .journal import TransferFingerprint, TransferRunJournal
@@ -197,8 +197,7 @@ def reconcile_target_organisation_units(
         hierarchy_ids.update(path_ids)
     if path_errors:
         raise PipelineError(
-            "Source organisation unit hierarchy is incomplete: "
-            + "; ".join(path_errors[:10])
+            "Source organisation unit hierarchy is incomplete: " + "; ".join(path_errors[:10])
         )
 
     source_hierarchy = source.metadata_objects_by_ids(
@@ -211,9 +210,7 @@ def reconcile_target_organisation_units(
         ),
         batch_size=job.organisation_units.batch_size,
     )
-    source_by_uid = {
-        str(item["id"]): item for item in source_hierarchy if item.get("id")
-    }
+    source_by_uid = {str(item["id"]): item for item in source_hierarchy if item.get("id")}
     unresolved_source_ids = sorted(hierarchy_ids - set(source_by_uid))
     if unresolved_source_ids:
         raise PipelineError(
@@ -243,10 +240,7 @@ def reconcile_target_organisation_units(
         str(unit["id"])
         for unit in target_inventory
         if unit.get("id")
-        and (
-            unit.get("level") == 1
-            or len(_organisation_unit_path_ids(unit)) == 1
-        )
+        and (unit.get("level") == 1 or len(_organisation_unit_path_ids(unit)) == 1)
     }
 
     existing_hierarchy_ids = sorted(hierarchy_ids & set(target_inventory_by_uid))
@@ -257,9 +251,7 @@ def reconcile_target_organisation_units(
         fields="id,code,name,parent[id],path,level",
         batch_size=job.organisation_units.batch_size,
     )
-    target_by_uid = {
-        str(item["id"]): item for item in target_hierarchy if item.get("id")
-    }
+    target_by_uid = {str(item["id"]): item for item in target_hierarchy if item.get("id")}
     for uid in existing_hierarchy_ids:
         target_by_uid.setdefault(uid, target_inventory_by_uid[uid])
 
@@ -298,14 +290,8 @@ def reconcile_target_organisation_units(
             blocked.append(message)
 
     if duplicate_target_uids:
-        blocked.append(
-            "duplicate target UIDs: " + ", ".join(sorted(duplicate_target_uids)[:10])
-        )
-    source_codes = {
-        str(item.get("code"))
-        for item in source_hierarchy
-        if item.get("code")
-    }
+        blocked.append("duplicate target UIDs: " + ", ".join(sorted(duplicate_target_uids)[:10]))
+    source_codes = {str(item.get("code")) for item in source_hierarchy if item.get("code")}
     relevant_duplicate_codes = sorted(source_codes & duplicate_target_codes)
     if relevant_duplicate_codes:
         for source_unit in source_hierarchy:
@@ -377,10 +363,7 @@ def reconcile_target_organisation_units(
             source_value = source_unit.get(field)
             target_value = target_unit.get(field)
             if source_value and source_value != target_value:
-                message = (
-                    f"OU {uid} {field}: source={source_value!r}, "
-                    f"target={target_value!r}"
-                )
+                message = f"OU {uid} {field}: source={source_value!r}, target={target_value!r}"
                 if required:
                     record_unit_conflict(uid, message)
                 else:
@@ -400,22 +383,18 @@ def reconcile_target_organisation_units(
                 f"OU {uid} is missing while create_missing=false",
             )
 
-    quarantine_path: Path | None = (
-        Path(_quarantine_artifact) if _quarantine_artifact else None
-    )
+    quarantine_path: Path | None = Path(_quarantine_artifact) if _quarantine_artifact else None
     if policy.conflict_policy == "exclude" and quarantinable_conflicts:
         conflict_ids = set(quarantinable_conflicts)
         affected_units = [
             unit
             for unit in direct_source_units
-            if conflict_ids
-            & (set(_organisation_unit_path_ids(unit)) | {str(unit.get("id") or "")})
+            if conflict_ids & (set(_organisation_unit_path_ids(unit)) | {str(unit.get("id") or "")})
         ]
         if not affected_units:
             blocked.append(
                 "Detected organisation-unit conflicts could not be mapped to any "
-                "selected source subtree: "
-                + ", ".join(sorted(conflict_ids)[:10])
+                "selected source subtree: " + ", ".join(sorted(conflict_ids)[:10])
             )
         elif len(affected_units) == len(direct_source_units):
             blocked.append(
@@ -424,8 +403,7 @@ def reconcile_target_organisation_units(
             )
         elif not blocked:
             merged_conflicts: dict[str, tuple[str, ...]] = {
-                uid: tuple(reasons)
-                for uid, reasons in (_dynamic_conflicts or {}).items()
+                uid: tuple(reasons) for uid, reasons in (_dynamic_conflicts or {}).items()
             }
             for uid, reasons in quarantinable_conflicts.items():
                 merged_conflicts[uid] = tuple(
@@ -445,9 +423,7 @@ def reconcile_target_organisation_units(
                 artifact_dir / "quarantine.json",
                 {
                     "conflictPolicy": policy.conflict_policy,
-                    "detectedConflicts": _organisation_unit_conflict_payload(
-                        merged_conflicts
-                    ),
+                    "detectedConflicts": _organisation_unit_conflict_payload(merged_conflicts),
                     "excludedSourceOrganisationUnits": (
                         _organisation_unit_summary_payload(all_excluded_units)
                     ),
@@ -494,10 +470,7 @@ def reconcile_target_organisation_units(
         target_data_set.id if target_data_set else None,
     )
     existing_assignments = {
-        uid
-        for uid in _reference_ids(
-            (target_data_set_details or {}).get("organisationUnits")
-        )
+        uid for uid in _reference_ids((target_data_set_details or {}).get("organisationUnits"))
     }
     assignments_to_add: list[str] = []
     data_set_package: list[dict[str, Any]] = []
@@ -508,15 +481,12 @@ def reconcile_target_organisation_units(
                 target_data_set_details,
                 target_data_set.id,
             )
-            data_set_update["dataSetElements"] = (
-                _target_data_set_element_memberships(
-                    target_data_set_details,
-                    target_data_set.id,
-                )
+            data_set_update["dataSetElements"] = _target_data_set_element_memberships(
+                target_data_set_details,
+                target_data_set.id,
             )
             data_set_update["organisationUnits"] = [
-                {"id": uid}
-                for uid in sorted(existing_assignments | direct_source_ids)
+                {"id": uid} for uid in sorted(existing_assignments | direct_source_ids)
             ]
             data_set_package = [data_set_update]
 
@@ -551,9 +521,7 @@ def reconcile_target_organisation_units(
         "detectedOrganisationUnitConflicts": _organisation_unit_conflict_payload(
             _dynamic_conflicts or quarantinable_conflicts
         ),
-        "organisationUnitQuarantineArtifact": (
-            str(quarantine_path) if quarantine_path else None
-        ),
+        "organisationUnitQuarantineArtifact": (str(quarantine_path) if quarantine_path else None),
         "excludedSourceOrganisationUnitCount": len(excluded_source_units),
         "excludedSourceOrganisationUnits": _organisation_unit_summary_payload(
             excluded_source_units
@@ -636,9 +604,7 @@ def reconcile_target_organisation_units(
                 fields="id,code,name,parent[id],path,level",
                 batch_size=job.organisation_units.batch_size,
             )
-            verified_by_uid = {
-                str(item["id"]): item for item in verified_units if item.get("id")
-            }
+            verified_by_uid = {str(item["id"]): item for item in verified_units if item.get("id")}
             missing_after_commit = sorted(set(missing_ids) - set(verified_by_uid))
             if missing_after_commit:
                 verification_conflicts.append(
@@ -649,21 +615,16 @@ def reconcile_target_organisation_units(
                 target_unit = verified_by_uid[uid]
                 for field in ("code", "name"):
                     if source_unit.get(field) != target_unit.get(field):
-                        verification_conflicts.append(
-                            f"OU {uid} {field} differs after import"
-                        )
+                        verification_conflicts.append(f"OU {uid} {field} differs after import")
                 if _organisation_unit_parent_uid(target_unit) != source_parents.get(uid):
                     verification_conflicts.append(f"OU {uid} parent differs after import")
         if assignments_to_add and target_data_set is not None:
             verified_data_set = _target_data_set_details(target, target_data_set.id) or {}
-            verified_assignments = set(
-                _reference_ids(verified_data_set.get("organisationUnits"))
-            )
+            verified_assignments = set(_reference_ids(verified_data_set.get("organisationUnits")))
             missing_assignments = sorted(set(assignments_to_add) - verified_assignments)
             if missing_assignments:
                 verification_conflicts.append(
-                    "target Data Set assignments missing: "
-                    + ", ".join(missing_assignments[:10])
+                    "target Data Set assignments missing: " + ", ".join(missing_assignments[:10])
                 )
         verification_path = _write_json(
             artifact_dir / "verification.json",
@@ -787,9 +748,7 @@ def run_transfer(
     source_count = 0
     empty_counts = {"imported": 0, "updated": 0, "ignored": 0, "deleted": 0}
     chunk_resume_enabled = context.job.transfer.execution.resume_chunks and (
-        not force
-        if resume_chunk_checkpoints is None
-        else resume_chunk_checkpoints
+        not force if resume_chunk_checkpoints is None else resume_chunk_checkpoints
     )
     try:
         metadata_report: dict[str, Any] = {
@@ -805,10 +764,7 @@ def run_transfer(
                 skip_sharing=scenario.metadata.skip_sharing,
             )
             source_metadata_path = _write_json(
-                state_dir
-                / "artifacts"
-                / "metadata"
-                / f"{context.job.id}.metadata.source.json",
+                state_dir / "artifacts" / "metadata" / f"{context.job.id}.metadata.source.json",
                 source_metadata_package,
             )
             _emit_progress(progress, "metadata.source_export.done")
@@ -860,9 +816,7 @@ def run_transfer(
             )
             _assert_success_response(commit_response, "Target metadata import")
             _emit_progress(progress, "metadata.commit.done")
-            metadata_report.update(
-                {"committed": True, "commitResponse": commit_response}
-            )
+            metadata_report.update({"committed": True, "commitResponse": commit_response})
             target_data_set = target.find_data_set(context.source_data_set.id)
             if target_data_set is None:
                 target_data_set = target.find_data_set(context.job.target_data_set)
@@ -871,9 +825,7 @@ def run_transfer(
                     "Metadata import completed but the target Data Set cannot be resolved."
                 )
             target_elements = tuple(
-                target.data_elements_for_data_set(
-                    data_set_id=target_data_set.id, page_size=500
-                )
+                target.data_elements_for_data_set(data_set_id=target_data_set.id, page_size=500)
             )
             context = replace(
                 context,
@@ -897,9 +849,7 @@ def run_transfer(
             state_dir=state_dir,
             current_run_id=current_run_id,
         )
-        invalid_data_value_count = int(
-            invalid_data_value_report["quarantinedDataValueCount"]
-        )
+        invalid_data_value_count = int(invalid_data_value_report["quarantinedDataValueCount"])
         if source_count and invalid_data_value_count == source_count:
             raise PipelineError(
                 "Invalid-value quarantine would remove every source data value in this "
@@ -915,16 +865,14 @@ def run_transfer(
                 remainingDataValues=len(source_values),
                 artifact=invalid_data_value_report["artifact"],
             )
-        source_values, historical_data_element_report = (
-            _version_unmappable_historical_values(
-                source,
-                target,
-                scenario,
-                context,
-                source_values,
-                apply=apply,
-                progress=progress,
-            )
+        source_values, historical_data_element_report = _version_unmappable_historical_values(
+            source,
+            target,
+            scenario,
+            context,
+            source_values,
+            apply=apply,
+            progress=progress,
         )
         historical_pending = bool(
             historical_data_element_report.get("validationPendingMetadataCommit")
@@ -942,14 +890,12 @@ def run_transfer(
                 for item in historical_data_element_report.get("mappings", [])
                 if item.get("targetDataElement")
             }
-            source_values, category_option_combo_report = (
-                _normalise_source_category_option_combos(
-                    source,
-                    context,
-                    source_values,
-                    ignored_data_elements=historical_target_ids,
-                    progress=progress,
-                )
+            source_values, category_option_combo_report = _normalise_source_category_option_combos(
+                source,
+                context,
+                source_values,
+                ignored_data_elements=historical_target_ids,
+                progress=progress,
             )
         source_payload = {"dataValues": source_values}
         if keep_payload:
@@ -993,8 +939,7 @@ def run_transfer(
         }
         timeliness_quarantine_report: dict[str, Any] = {
             "enabled": (
-                context.job.organisation_units.synchronization.conflict_policy
-                == "exclude"
+                context.job.organisation_units.synchronization.conflict_policy == "exclude"
             ),
             "errorCode": "E8031",
             "quarantinedDataValueCount": 0,
@@ -1035,9 +980,7 @@ def run_transfer(
                 timeliness_quarantine_report.get("adaptiveChunking") or {}
             )
             if apply:
-                target_value_count = sum(
-                    len(chunk["dataValues"]) for chunk in chunks
-                )
+                target_value_count = sum(len(chunk["dataValues"]) for chunk in chunks)
                 _emit_progress(
                     progress,
                     "target.import.start",
@@ -1092,9 +1035,7 @@ def run_transfer(
                 "baseUrl": target.base_url,
             },
             "sourceDataSet": asdict(context.source_data_set),
-            "targetDataSet": asdict(context.target_data_set)
-            if context.target_data_set
-            else None,
+            "targetDataSet": asdict(context.target_data_set) if context.target_data_set else None,
             "start": context.start,
             "end": context.end,
             "sourceDataValueCount": source_count,
@@ -1111,27 +1052,17 @@ def run_transfer(
             "invalidDataValueQuarantine": invalid_data_value_report,
             "timelinessQuarantine": timeliness_quarantine_report,
             "adaptiveChunking": {
-                "configuration": asdict(
-                    context.job.transfer.adaptive_chunking
-                ),
+                "configuration": asdict(context.job.transfer.adaptive_chunking),
                 "validation": adaptive_validation_report,
                 "import": adaptive_import_report,
             },
-            "organisationUnitExclusions": _organisation_unit_exclusion_payload(
-                context.job
-            ),
+            "organisationUnitExclusions": _organisation_unit_exclusion_payload(context.job),
             "organisationUnitConflictPolicy": (
                 context.job.organisation_units.synchronization.conflict_policy
             ),
-            "detectedOrganisationUnitConflicts": list(
-                context.detected_organisation_unit_conflicts
-            ),
-            "organisationUnitQuarantineActive": bool(
-                context.detected_organisation_unit_conflicts
-            ),
-            "excludedSourceOrganisationUnitCount": len(
-                context.excluded_source_organisation_units
-            ),
+            "detectedOrganisationUnitConflicts": list(context.detected_organisation_unit_conflicts),
+            "organisationUnitQuarantineActive": bool(context.detected_organisation_unit_conflicts),
+            "excludedSourceOrganisationUnitCount": len(context.excluded_source_organisation_units),
             "excludedSourceOrganisationUnits": _organisation_unit_summary_payload(
                 context.excluded_source_organisation_units
             ),
@@ -1231,10 +1162,7 @@ def repair_target_metadata(
         skip_sharing=scenario.metadata.skip_sharing,
     )
     source_path = _write_json(
-        state_dir
-        / "artifacts"
-        / "metadata"
-        / f"{context.job.id}.repair.metadata.source.json",
+        state_dir / "artifacts" / "metadata" / f"{context.job.id}.repair.metadata.source.json",
         source_package,
     )
     prepared, preparation_report = _prepare_metadata_package(source_package)
@@ -1242,9 +1170,7 @@ def repair_target_metadata(
         prepared,
         data_set_id=context.source_data_set.id,
         allowed_uids={
-            str(unit["id"])
-            for unit in context.source_organisation_units
-            if unit.get("id")
+            str(unit["id"]) for unit in context.source_organisation_units if unit.get("id")
         },
     )
 
@@ -1262,36 +1188,22 @@ def repair_target_metadata(
         report["reportPath"] = str(report_path)
         return report
 
-    structure_package, assignment_package, repair_report, rollback = (
-        _build_metadata_repair_plan(target, prepared, context)
+    structure_package, assignment_package, repair_report, rollback = _build_metadata_repair_plan(
+        target, prepared, context
     )
     structure_path = _write_json(
-        state_dir
-        / "artifacts"
-        / "metadata"
-        / f"{context.job.id}.repair.structure.json",
+        state_dir / "artifacts" / "metadata" / f"{context.job.id}.repair.structure.json",
         structure_package,
     )
     assignment_path = _write_json(
-        state_dir
-        / "artifacts"
-        / "metadata"
-        / f"{context.job.id}.repair.assignments.json",
+        state_dir / "artifacts" / "metadata" / f"{context.job.id}.repair.assignments.json",
         assignment_package,
     )
     rollback_path = _write_json(
-        state_dir
-        / "artifacts"
-        / "metadata"
-        / f"{context.job.id}.repair.rollback.json",
+        state_dir / "artifacts" / "metadata" / f"{context.job.id}.repair.rollback.json",
         rollback,
     )
-    progress_path = (
-        state_dir
-        / "artifacts"
-        / "metadata"
-        / f"{context.job.id}.repair.progress.json"
-    )
+    progress_path = state_dir / "artifacts" / "metadata" / f"{context.job.id}.repair.progress.json"
     repair_progress: dict[str, Any] = {
         "runId": current_run_id,
         "job": context.job.id,
@@ -1376,9 +1288,7 @@ def repair_target_metadata(
                     repair_report["categoryComboIds"],
                 )
             )
-            repair_report["categoryOptionCombosAfterStructureCommit"] = (
-                category_option_combo_report
-            )
+            repair_report["categoryOptionCombosAfterStructureCommit"] = category_option_combo_report
             assignment_package, option_set_target_report = (
                 _prepare_option_set_dependencies_for_target(
                     target,
@@ -1486,9 +1396,7 @@ def reconcile_target_metadata(
 ) -> dict[str, Any]:
     """Create or complete the canonical target Data Set before exporting values."""
     if not scenario.metadata.synchronization.enabled:
-        raise PipelineError(
-            "Metadata synchronization is disabled for this scenario."
-        )
+        raise PipelineError("Metadata synchronization is disabled for this scenario.")
     _emit_progress(progress, "metadata.reconcile.start", job=job_id, apply=apply)
     context = resolve_transfer_context(
         scenario,
@@ -1525,9 +1433,7 @@ def reconcile_target_metadata(
                 "requiresChanges": True,
                 "committed": False,
                 "repair": repair,
-                "nextStep": (
-                    "Run reconcile-metadata with --apply, then rerun the transfer."
-                ),
+                "nextStep": ("Run reconcile-metadata with --apply, then rerun the transfer."),
             }
         return reconcile_target_metadata(
             scenario,
@@ -1553,36 +1459,22 @@ def reconcile_target_metadata(
         prepared,
         data_set_id=context.source_data_set.id,
         allowed_uids={
-            str(unit["id"])
-            for unit in context.source_organisation_units
-            if unit.get("id")
+            str(unit["id"]) for unit in context.source_organisation_units if unit.get("id")
         },
     )
 
     all_target_elements = target.data_elements(page_size=1000)
     source_by_uid = {
-        str(item["id"]): item
-        for item in context.source_data_elements
-        if item.get("id")
+        str(item["id"]): item for item in context.source_data_elements if item.get("id")
     }
-    target_by_uid = {
-        str(item["id"]): item for item in all_target_elements if item.get("id")
-    }
-    target_by_code = {
-        str(item["code"]): item for item in all_target_elements if item.get("code")
-    }
-    source_codes = {
-        str(item["code"])
-        for item in context.source_data_elements
-        if item.get("code")
-    }
+    target_by_uid = {str(item["id"]): item for item in all_target_elements if item.get("id")}
+    target_by_code = {str(item["code"]): item for item in all_target_elements if item.get("code")}
+    source_codes = {str(item["code"]) for item in context.source_data_elements if item.get("code")}
     target_snapshot_path = _write_json(
         artifact_dir / "target-before.json",
         {
             "dataSet": (
-                asdict(context.target_data_set)
-                if context.target_data_set is not None
-                else None
+                asdict(context.target_data_set) if context.target_data_set is not None else None
             ),
             "linkedDataElements": list(context.target_data_elements),
             "dataSetDetails": _target_data_set_details(
@@ -1597,9 +1489,7 @@ def reconcile_target_metadata(
             ],
         },
     )
-    linked_uids = {
-        str(item["id"]) for item in context.target_data_elements if item.get("id")
-    }
+    linked_uids = {str(item["id"]) for item in context.target_data_elements if item.get("id")}
 
     collisions: list[str] = []
     identity_warnings: list[str] = []
@@ -1610,9 +1500,7 @@ def reconcile_target_metadata(
         source_code = context.source_data_set.code
         target_code = context.target_data_set.code
         if source_code and target_code and source_code != target_code:
-            collisions.append(
-                f"Data Set code: source={source_code!r}, target={target_code!r}"
-            )
+            collisions.append(f"Data Set code: source={source_code!r}, target={target_code!r}")
         elif source_code and not target_code:
             identity_warnings.append(
                 f"Data Set code is absent on target; UID identity remains authoritative "
@@ -1621,9 +1509,7 @@ def reconcile_target_metadata(
         source_name = context.source_data_set.name
         target_name = context.target_data_set.name
         if source_name and source_name != target_name:
-            collisions.append(
-                f"Data Set name: source={source_name!r}, target={target_name!r}"
-            )
+            collisions.append(f"Data Set name: source={source_name!r}, target={target_name!r}")
     missing_uids: list[str] = []
     attach_uids: list[str] = []
     compatible_uids: list[str] = []
@@ -1635,8 +1521,7 @@ def reconcile_target_metadata(
             if source_code and source_code in target_by_code:
                 other = target_by_code[str(source_code)]
                 collisions.append(
-                    f"code {source_code} uses source UID {uid} but target UID "
-                    f"{other.get('id')}"
+                    f"code {source_code} uses source UID {uid} but target UID {other.get('id')}"
                 )
             else:
                 missing_uids.append(uid)
@@ -1650,9 +1535,7 @@ def reconcile_target_metadata(
             source_code = source_element.get("code")
             target_code = target_element.get("code")
             if source_code and target_code and source_code != target_code:
-                element_conflicts.append(
-                    f"code: source={source_code!r}, target={target_code!r}"
-                )
+                element_conflicts.append(f"code: source={source_code!r}, target={target_code!r}")
             elif source_code and not target_code:
                 identity_warnings.append(
                     f"Data Element {uid} code is absent on target; UID identity remains "
@@ -1661,9 +1544,7 @@ def reconcile_target_metadata(
             source_name = source_element.get("name")
             target_name = target_element.get("name")
             if source_name and source_name != target_name:
-                element_conflicts.append(
-                    f"name: source={source_name!r}, target={target_name!r}"
-                )
+                element_conflicts.append(f"name: source={source_name!r}, target={target_name!r}")
         if element_conflicts:
             incompatible.extend(f"{uid} {item}" for item in element_conflicts)
             continue
@@ -1698,15 +1579,11 @@ def reconcile_target_metadata(
         "sourceArtifact": str(source_path),
         "targetSnapshotArtifact": str(target_snapshot_path),
     }
-    plan["requiresChanges"] = bool(
-        context.target_data_set is None or missing_uids or attach_uids
-    )
+    plan["requiresChanges"] = bool(context.target_data_set is None or missing_uids or attach_uids)
     plan_path = _write_json(artifact_dir / "plan.json", plan)
     if blocked:
         _write_json(artifact_dir / "blocked.json", {"blocked": blocked})
-        raise PipelineError(
-            "Metadata reconciliation blocked: " + "; ".join(blocked[:10])
-        )
+        raise PipelineError("Metadata reconciliation blocked: " + "; ".join(blocked[:10]))
 
     validations: list[dict[str, Any]] = []
     commits: list[dict[str, Any]] = []
@@ -1845,9 +1722,7 @@ def _data_element_conflicts(
     source_category = _reference_key(source.get("categoryCombo"), category_scheme)
     target_category = _reference_key(target.get("categoryCombo"), category_scheme)
     if source_category and target_category and source_category != target_category:
-        conflicts.append(
-            f"categoryCombo: source={source_category}, target={target_category}"
-        )
+        conflicts.append(f"categoryCombo: source={source_category}, target={target_category}")
     return conflicts
 
 
@@ -1860,9 +1735,7 @@ def _metadata_package_for_missing_data_elements(
     elements = result.get("dataElements")
     if isinstance(elements, list):
         result["dataElements"] = [
-            item
-            for item in elements
-            if isinstance(item, dict) and item.get("id") in missing_uids
+            item for item in elements if isinstance(item, dict) and item.get("id") in missing_uids
         ]
     return result
 
@@ -1906,11 +1779,10 @@ def _data_set_membership_package(
         )
     data_set_payload = _target_data_set_identity_payload(details, data_set_id)
     data_set_payload["dataSetElements"] = [
-        memberships[element_id]
-        for element_id in sorted(memberships)
+        memberships[element_id] for element_id in sorted(memberships)
     ]
-    data_set_payload["organisationUnits"] = (
-        _target_data_set_organisation_unit_references(details, data_set_id)
+    data_set_payload["organisationUnits"] = _target_data_set_organisation_unit_references(
+        details, data_set_id
     )
     return {"dataSets": [data_set_payload]}
 
@@ -1947,10 +1819,7 @@ def _target_data_set_organisation_unit_references(
             f"Cannot update target Data Set {data_set_id}: its organisationUnits "
             "collection was not returned, so existing assignments cannot be preserved."
         )
-    return [
-        {"id": uid}
-        for uid in sorted(_reference_ids(details["organisationUnits"]))
-    ]
+    return [{"id": uid} for uid in sorted(_reference_ids(details["organisationUnits"]))]
 
 
 def _target_data_set_identity_payload(
@@ -1968,9 +1837,7 @@ def _target_data_set_identity_payload(
             f"Target Data Set lookup returned UID {returned_id}, expected {data_set_id}."
         )
     required_identity = ("name", "shortName", "periodType")
-    missing_identity = [
-        field for field in required_identity if not details.get(field)
-    ]
+    missing_identity = [field for field in required_identity if not details.get(field)]
     if missing_identity:
         raise PipelineError(
             f"Cannot update target Data Set {data_set_id}: required target properties are "
@@ -2026,9 +1893,7 @@ def resolve_transfer_context(
         source.data_elements_for_data_set(data_set_id=source_data_set.id, page_size=500)
     )
     if not source_elements:
-        raise PipelineError(
-            f"Source Data Set '{job.source_data_set}' has no linked Data Elements."
-        )
+        raise PipelineError(f"Source Data Set '{job.source_data_set}' has no linked Data Elements.")
     file_elements = [
         str(item.get("code") or item.get("id"))
         for item in source_elements
@@ -2188,9 +2053,7 @@ def _validate_data_set_compatibility(
             source_value = source_element.get(field)
             target_value = target_element.get(field)
             if source_value and target_value and source_value != target_value:
-                conflicts.append(
-                    f"{key} {field}: source={source_value}, target={target_value}"
-                )
+                conflicts.append(f"{key} {field}: source={source_value}, target={target_value}")
         category_scheme = context.job.id_schemes.category_option_combos
         source_category = _reference_key(source_element.get("categoryCombo"), category_scheme)
         target_category = _reference_key(target_element.get("categoryCombo"), category_scheme)
@@ -2241,9 +2104,7 @@ def _resolve_source_unit_selection(
         units = [source.resolve_organisation_unit(item) for item in policy.source_roots]
     else:
         units = source.organisation_units_for_data_set(data_set.id)
-    excluded_ids = {item.uid for item in policy.exclusions} | set(
-        additional_excluded_ids or ()
-    )
+    excluded_ids = {item.uid for item in policy.exclusions} | set(additional_excluded_ids or ())
     if not excluded_ids:
         return units, []
 
@@ -2351,13 +2212,10 @@ def _resolve_target_units(
     if missing or incompatible:
         details: list[str] = []
         if missing:
-            details.append(
-                f"missing on target ({len(missing)}): {', '.join(missing[:10])}"
-            )
+            details.append(f"missing on target ({len(missing)}): {', '.join(missing[:10])}")
         if incompatible:
             details.append(
-                f"different on target ({len(incompatible)}): "
-                + ", ".join(incompatible[:10])
+                f"different on target ({len(incompatible)}): " + ", ".join(incompatible[:10])
             )
         raise PipelineError(
             "Organisation units differ between source and target using "
@@ -2386,8 +2244,7 @@ def _matching_metadata_objects(
             matches[key] = item
     if duplicates:
         raise PipelineError(
-            f"{label} contains duplicate {field} values: "
-            + ", ".join(sorted(duplicates)[:10])
+            f"{label} contains duplicate {field} values: " + ", ".join(sorted(duplicates)[:10])
         )
     return [matches[key] for key in sorted(matches)]
 
@@ -2449,8 +2306,7 @@ def _build_metadata_repair_plan(
             target_value = target_element.get(field)
             if source_value != target_value:
                 identity_conflicts.append(
-                    f"{data_element_id} {field}: source={source_value!r}, "
-                    f"target={target_value!r}"
+                    f"{data_element_id} {field}: source={source_value!r}, target={target_value!r}"
                 )
         source_code = source_element.get("code")
         target_code = target_element.get("code")
@@ -2484,8 +2340,7 @@ def _build_metadata_repair_plan(
     if set(category_combo_ids) != source_category_combos.keys():
         missing = sorted(set(category_combo_ids) - source_category_combos.keys())
         raise PipelineError(
-            "Metadata repair package is missing source CategoryCombos: "
-            + ", ".join(missing)
+            "Metadata repair package is missing source CategoryCombos: " + ", ".join(missing)
         )
     target_category_combos = {
         str(item["id"]): item
@@ -2497,9 +2352,7 @@ def _build_metadata_repair_plan(
         )
         if item.get("id")
     }
-    missing_target_combos = sorted(
-        set(category_combo_ids) - target_category_combos.keys()
-    )
+    missing_target_combos = sorted(set(category_combo_ids) - target_category_combos.keys())
     if missing_target_combos:
         raise PipelineError(
             "Metadata repair only supports incomplete existing CategoryCombos. Missing on "
@@ -2575,18 +2428,12 @@ def _build_metadata_repair_plan(
         )
 
     structure_package = {
-        "categoryCombos": [
-            deepcopy(source_category_combos[item]) for item in repaired_combo_ids
-        ]
+        "categoryCombos": [deepcopy(source_category_combos[item]) for item in repaired_combo_ids]
     }
-    selected_source_elements = [
-        deepcopy(source_elements[item]) for item in sorted(repair_ids)
-    ]
-    option_set_dependencies, option_set_report = (
-        _option_set_dependencies_for_data_elements(
-            package,
-            selected_source_elements,
-        )
+    selected_source_elements = [deepcopy(source_elements[item]) for item in sorted(repair_ids)]
+    option_set_dependencies, option_set_report = _option_set_dependencies_for_data_elements(
+        package,
+        selected_source_elements,
     )
     assignment_package = {
         **option_set_dependencies,
@@ -2684,9 +2531,7 @@ def _option_set_dependencies_for_data_elements(
         )
     return {
         "options": [deepcopy(source_options[item]) for item in sorted(option_ids)],
-        "optionSets": [
-            deepcopy(source_option_sets[item]) for item in sorted(option_set_ids)
-        ],
+        "optionSets": [deepcopy(source_option_sets[item]) for item in sorted(option_set_ids)],
     }, {
         "referenced": len(option_set_ids),
         "optionsReferenced": len(option_ids),
@@ -2705,19 +2550,14 @@ def _validate_reused_categories(
     }
     if source_categories.keys() != category_ids:
         missing = sorted(category_ids - source_categories.keys())
-        raise PipelineError(
-            "Metadata repair package is missing Categories: " + ", ".join(missing)
-        )
+        raise PipelineError("Metadata repair package is missing Categories: " + ", ".join(missing))
     target_categories = {
         str(item["id"]): item
         for item in target.metadata_objects_by_ids(
             resource="categories",
             root_key="categories",
             object_ids=sorted(category_ids),
-            fields=(
-                "id,code,name,shortName,dataDimension,dataDimensionType,"
-                "categoryOptions[id]"
-            ),
+            fields=("id,code,name,shortName,dataDimension,dataDimensionType,categoryOptions[id]"),
         )
         if item.get("id")
     }
@@ -2795,9 +2635,7 @@ def _prepare_assignment_package_for_target(
             "Source repair package contains duplicate CategoryOptionCombo semantics."
         )
 
-    target_combos = target.category_option_combos_for_category_combos(
-        category_combo_ids
-    )
+    target_combos = target.category_option_combos_for_category_combos(category_combo_ids)
     reused: set[str] = set()
     conflicts: list[str] = []
     for target_combo in target_combos:
@@ -2810,8 +2648,7 @@ def _prepare_assignment_package_for_target(
             )
         elif source_uid != target_uid:
             conflicts.append(
-                f"same category/options use different UID: source={source_uid}, "
-                f"target={target_uid}"
+                f"same category/options use different UID: source={source_uid}, target={target_uid}"
             )
         else:
             reused.add(source_uid)
@@ -2826,8 +2663,7 @@ def _prepare_assignment_package_for_target(
             conflicts.append(f"CategoryOptionCombo {uid} has different semantics on target")
     if conflicts:
         raise PipelineError(
-            "Metadata repair blocked after CategoryCombo update: "
-            + "; ".join(conflicts[:10])
+            "Metadata repair blocked after CategoryCombo update: " + "; ".join(conflicts[:10])
         )
 
     result["categoryOptionCombos"] = [
@@ -2951,9 +2787,7 @@ def _prepare_option_set_dependencies_for_target(
         )
 
     result["optionSets"] = [
-        item
-        for uid, item in source_option_sets.items()
-        if uid not in compatible_option_sets
+        item for uid, item in source_option_sets.items() if uid not in compatible_option_sets
     ]
     result["options"] = [
         item for uid, item in source_options.items() if uid not in compatible_options
@@ -2993,11 +2827,7 @@ def _assert_same_metadata_label(
 def _reference_ids(value: Any) -> set[str]:
     if not isinstance(value, list):
         return set()
-    return {
-        str(item["id"])
-        for item in value
-        if isinstance(item, dict) and item.get("id")
-    }
+    return {str(item["id"]) for item in value if isinstance(item, dict) and item.get("id")}
 
 
 def _category_option_combo_key(value: dict[str, Any]) -> tuple[str, tuple[str, ...]]:
@@ -3020,9 +2850,7 @@ def _restrict_data_set_organisation_units(
     for data_set in data_sets:
         if not isinstance(data_set, dict) or str(data_set.get("id") or "") != data_set_id:
             continue
-        data_set["organisationUnits"] = [
-            {"id": uid} for uid in sorted(allowed_uids)
-        ]
+        data_set["organisationUnits"] = [{"id": uid} for uid in sorted(allowed_uids)]
 
 
 def _prepare_metadata_package(
@@ -3039,9 +2867,7 @@ def _prepare_metadata_package(
         collection: {
             str(item["id"])
             for item in package.get(collection, [])
-            if isinstance(item, dict)
-            and item.get("id")
-            and _is_default_metadata_object(item)
+            if isinstance(item, dict) and item.get("id") and _is_default_metadata_object(item)
         }
         for collection in default_collections
     }
@@ -3108,9 +2934,7 @@ def _prepare_metadata_package(
 
     category_option_combo_repairs = _repair_invalid_category_option_combos(package)
     return package, {
-        "removedDefaultObjects": {
-            key: count for key, count in removed_defaults.items() if count
-        },
+        "removedDefaultObjects": {key: count for key, count in removed_defaults.items() if count},
         "removedDefaultReferences": removed_default_references,
         "removedIncompatibleCompulsoryOperands": removed_operands,
         "removedPrunedCategoryOptionComboOperands": removed_pruned_combo_operands,
@@ -3231,11 +3055,7 @@ def _repair_invalid_category_option_combos(
                 option_id for option_id in option_ids if option_id not in category_options
             ]
             if not option_ids or missing_options:
-                details = (
-                    ", ".join(missing_options)
-                    if missing_options
-                    else "no CategoryOptions"
-                )
+                details = ", ".join(missing_options) if missing_options else "no CategoryOptions"
                 skipped.append(
                     {
                         "categoryCombo": parent_id,
@@ -3287,13 +3107,9 @@ def _repair_invalid_category_option_combos(
                 and actual_semantics in expected_ordered
             )
             if not valid:
-                label = _normalise_category_option_combo_label(
-                    str(combination.get("name") or "")
-                )
+                label = _normalise_category_option_combo_label(str(combination.get("name") or ""))
                 inferred = expected_by_label.get(label, []) if label else []
-                unique_inferred = {
-                    tuple(option_ids) for option_ids in inferred
-                }
+                unique_inferred = {tuple(option_ids) for option_ids in inferred}
                 if len(unique_inferred) != 1:
                     blocked.append(
                         f"CategoryOptionCombo {combination_id} of {parent_id} has invalid "
@@ -3304,9 +3120,7 @@ def _repair_invalid_category_option_combos(
                     continue
                 repaired_ids = next(iter(unique_inferred))
                 repaired_semantics = frozenset(repaired_ids)
-                combination["categoryOptions"] = [
-                    {"id": option_id} for option_id in repaired_ids
-                ]
+                combination["categoryOptions"] = [{"id": option_id} for option_id in repaired_ids]
                 repairs.append(
                     {
                         "categoryOptionCombo": combination_id,
@@ -3335,8 +3149,7 @@ def _repair_invalid_category_option_combos(
         if missing:
             preview = [sorted(item) for item in missing[:10]]
             blocked.append(
-                f"CategoryCombo {parent_id} is missing expected CategoryOptionCombos: "
-                f"{preview}"
+                f"CategoryCombo {parent_id} is missing expected CategoryOptionCombos: {preview}"
             )
 
     if blocked:
@@ -3356,11 +3169,7 @@ def _repair_invalid_category_option_combos(
 def _ordered_reference_ids(value: Any) -> list[str]:
     if not isinstance(value, list):
         return []
-    return [
-        str(item["id"])
-        for item in value
-        if isinstance(item, dict) and item.get("id")
-    ]
+    return [str(item["id"]) for item in value if isinstance(item, dict) and item.get("id")]
 
 
 def _normalise_category_option_combo_label(value: str) -> str:
@@ -3395,9 +3204,7 @@ def _validate_metadata_package(
             existing_uids = _existing_metadata_uids(exc.body)
             if not existing_uids:
                 raise
-            candidate, removed = _remove_existing_metadata_objects(
-                candidate, existing_uids
-            )
+            candidate, removed = _remove_existing_metadata_objects(candidate, existing_uids)
             if not removed:
                 raise
             for collection, count in removed.items():
@@ -3450,9 +3257,7 @@ def _remove_existing_metadata_objects(
             filtered[collection] = kept
     pruned = _prune_category_option_combos(filtered)
     if pruned:
-        removed["categoryOptionCombos"] = (
-            removed.get("categoryOptionCombos", 0) + pruned
-        )
+        removed["categoryOptionCombos"] = removed.get("categoryOptionCombos", 0) + pruned
     return filtered, removed
 
 
@@ -3462,15 +3267,12 @@ def _prune_category_option_combos(package: dict[str, Any]) -> int:
     if not isinstance(option_combos, list) or not isinstance(category_combos, list):
         return 0
     available = {
-        str(item["id"])
-        for item in category_combos
-        if isinstance(item, dict) and item.get("id")
+        str(item["id"]) for item in category_combos if isinstance(item, dict) and item.get("id")
     }
     kept = [
         item
         for item in option_combos
-        if isinstance(item, dict)
-        and _reference_uid(item.get("categoryCombo")) in available
+        if isinstance(item, dict) and _reference_uid(item.get("categoryCombo")) in available
     ]
     removed = len(option_combos) - len(kept)
     package["categoryOptionCombos"] = kept
@@ -3503,8 +3305,7 @@ def _export_source_values(
     units = [str(item["id"]) for item in context.source_organisation_units]
     unit_batch_size = context.job.organisation_units.batch_size
     unit_batches = [
-        units[offset : offset + unit_batch_size]
-        for offset in range(0, len(units), unit_batch_size)
+        units[offset : offset + unit_batch_size] for offset in range(0, len(units), unit_batch_size)
     ]
     windows = period_date_windows(
         context.start,
@@ -3539,9 +3340,7 @@ def _export_source_values(
             )
             for value in batch_values:
                 if not isinstance(value, dict):
-                    raise PipelineError(
-                        "Source data export contains a non-object data value."
-                    )
+                    raise PipelineError("Source data export contains a non-object data value.")
                 value = _normalise_data_value(value)
                 key = _data_value_key(value)
                 existing = values_by_key.get(key)
@@ -3745,9 +3544,7 @@ def _version_unmappable_historical_values(
         )
 
     source_elements = {
-        str(item["id"]): item
-        for item in context.source_data_elements
-        if item.get("id")
+        str(item["id"]): item for item in context.source_data_elements if item.get("id")
     }
     current_combo_ids = sorted(
         {
@@ -3765,12 +3562,8 @@ def _version_unmappable_historical_values(
         "historical_data_elements.audit.start",
         dataValues=len(data_values),
     )
-    current_combos = source.category_option_combos_for_category_combos(
-        current_combo_ids
-    )
-    current_by_id = {
-        str(item["id"]): item for item in current_combos if item.get("id")
-    }
+    current_combos = source.category_option_combos_for_category_combos(current_combo_ids)
+    current_by_id = {str(item["id"]): item for item in current_combos if item.get("id")}
     stale_usage: Counter[tuple[str, str, str]] = Counter()
     missing_elements: Counter[str] = Counter()
     for value in data_values:
@@ -3795,12 +3588,10 @@ def _version_unmappable_historical_values(
 
     if missing_elements:
         preview = ", ".join(
-            f"{key} ({count} values)"
-            for key, count in missing_elements.most_common(10)
+            f"{key} ({count} values)" for key, count in missing_elements.most_common(10)
         )
         raise PipelineError(
-            "Source values reference Data Elements outside the configured Data Set: "
-            + preview
+            "Source values reference Data Elements outside the configured Data Set: " + preview
         )
     report["checked"] = True
     if not stale_usage:
@@ -3817,14 +3608,9 @@ def _version_unmappable_historical_values(
         resource="categoryOptionCombos",
         root_key="categoryOptionCombos",
         object_ids=historical_ids,
-        fields=(
-            "id,code,name,categoryCombo[id,code,name],"
-            "categoryOptions[id,code,name]"
-        ),
+        fields=("id,code,name,categoryCombo[id,code,name],categoryOptions[id,code,name]"),
     )
-    historical_by_id = {
-        str(item["id"]): item for item in historical_combos if item.get("id")
-    }
+    historical_by_id = {str(item["id"]): item for item in historical_combos if item.get("id")}
     missing_combos = sorted(set(historical_ids) - set(historical_by_id))
     if missing_combos:
         raise PipelineError(
@@ -3881,9 +3667,7 @@ def _version_unmappable_historical_values(
             {**unsafe_pairs[pair], "dataValues": count}
             for pair, count in sorted(group_counts.items())
         ]
-        quarantine_run = run_id(
-            f"historical-quarantine-{scenario.id}-{context.job.id}"
-        )
+        quarantine_run = run_id(f"historical-quarantine-{scenario.id}-{context.job.id}")
         quarantine_artifact = _write_json(
             scenario.job_state_dir(context.job.id)
             / "runs"
@@ -3920,17 +3704,9 @@ def _version_unmappable_historical_values(
             artifact=str(quarantine_artifact),
         )
         data_values = retained_values
-        unsafe_stale_keys = {
-            key
-            for key in stale_usage
-            if (key[0], key[1]) in unsafe_pairs
-        }
+        unsafe_stale_keys = {key for key in stale_usage if (key[0], key[1]) in unsafe_pairs}
         stale_usage = Counter(
-            {
-                key: count
-                for key, count in stale_usage.items()
-                if key not in unsafe_stale_keys
-            }
+            {key: count for key, count in stale_usage.items() if key not in unsafe_stale_keys}
         )
         remaining_historical_ids = {
             combo_id for _element_id, combo_id, _expected_combo in stale_usage
@@ -3940,11 +3716,7 @@ def _version_unmappable_historical_values(
             for item in historical_combos
             if str(item.get("id") or "") in remaining_historical_ids
         ]
-        historical_by_id = {
-            str(item["id"]): item
-            for item in historical_combos
-            if item.get("id")
-        }
+        historical_by_id = {str(item["id"]): item for item in historical_combos if item.get("id")}
 
     if not stale_usage:
         _emit_progress(
@@ -3999,9 +3771,7 @@ def _version_unmappable_historical_values(
             _historical_parent,
         ) in exact_candidates.items()
     }
-    exact_seen_destination_keys: dict[
-        tuple[str, ...], tuple[str, str] | None
-    ] = {}
+    exact_seen_destination_keys: dict[tuple[str, ...], tuple[str, str] | None] = {}
     exact_collision_keys: set[tuple[str, ...]] = set()
     exact_collisions: set[tuple[str, str]] = set()
     for value in data_values:
@@ -4041,7 +3811,7 @@ def _version_unmappable_historical_values(
     combo_to_version: dict[tuple[str, str], str] = {}
     exact_equivalents = 0
     exact_collision_values = 0
-    for (element_id, combo_id, expected_combo), count in stale_usage.items():
+    for (element_id, combo_id, _expected_combo), count in stale_usage.items():
         historical = historical_by_id[combo_id]
         semantics = tuple(sorted(_reference_ids(historical.get("categoryOptions"))))
         exact_candidate = exact_candidates.get((element_id, combo_id))
@@ -4092,14 +3862,11 @@ def _version_unmappable_historical_values(
         object_ids=parent_ids,
         fields="id,code,name,dataDimensionType,categories[id]",
     )
-    parents_by_id = {
-        str(item["id"]): item for item in parent_combos if item.get("id")
-    }
+    parents_by_id = {str(item["id"]): item for item in parent_combos if item.get("id")}
     if set(parent_ids) != set(parents_by_id):
         missing = sorted(set(parent_ids) - set(parents_by_id))
         raise PipelineError(
-            "Historical CategoryCombos no longer exist on X: "
-            + ", ".join(missing[:10])
+            "Historical CategoryCombos no longer exist on X: " + ", ".join(missing[:10])
         )
     category_ids = sorted(
         {
@@ -4132,9 +3899,7 @@ def _version_unmappable_historical_values(
         object_ids=option_ids,
         fields="id,code,name,shortName",
     )
-    all_parent_combinations = source.category_option_combos_for_category_combos(
-        parent_ids
-    )
+    all_parent_combinations = source.category_option_combos_for_category_combos(parent_ids)
     full_elements = source.metadata_objects_by_ids(
         resource="dataElements",
         root_key="dataElements",
@@ -4144,16 +3909,10 @@ def _version_unmappable_historical_values(
             "aggregationType,zeroIsSignificant,optionSet[id]"
         ),
     )
-    full_elements_by_id = {
-        str(item["id"]): item for item in full_elements if item.get("id")
-    }
+    full_elements_by_id = {str(item["id"]): item for item in full_elements if item.get("id")}
 
-    categories_by_id = {
-        str(item["id"]): item for item in categories if item.get("id")
-    }
-    options_by_id = {
-        str(item["id"]): item for item in category_options if item.get("id")
-    }
+    categories_by_id = {str(item["id"]): item for item in categories if item.get("id")}
+    options_by_id = {str(item["id"]): item for item in category_options if item.get("id")}
     combinations_by_parent: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for combination in all_parent_combinations:
         parent_id = _reference_uid(combination.get("categoryCombo"))
@@ -4189,9 +3948,7 @@ def _version_unmappable_historical_values(
         }
         graph: dict[str, list[dict[str, Any]]] = {
             "categoryOptions": [
-                options_by_id[item]
-                for item in sorted(graph_option_ids)
-                if item in options_by_id
+                options_by_id[item] for item in sorted(graph_option_ids) if item in options_by_id
             ],
             "categories": graph_categories,
             "categoryCombos": [source_parent],
@@ -4211,9 +3968,7 @@ def _version_unmappable_historical_values(
             )
             clone_report["conflicts"] = conflicts
             cloned_graphs.append(clone_report)
-            effective_parent_ids[parent_id] = str(
-                graph["categoryCombos"][0]["id"]
-            )
+            effective_parent_ids[parent_id] = str(graph["categoryCombos"][0]["id"])
             _emit_progress(
                 progress,
                 "historical_data_elements.uid_collision.clone",
@@ -4221,9 +3976,7 @@ def _version_unmappable_historical_values(
                 targetCategoryCombo=effective_parent_ids[parent_id],
                 conflicts=len(conflicts),
             )
-            cloned_combination_ids = clone_report["uidMappings"][
-                "categoryOptionCombos"
-            ]
+            cloned_combination_ids = clone_report["uidMappings"]["categoryOptionCombos"]
             for source_id, target_id in cloned_combination_ids.items():
                 effective_combination_ids[(parent_id, source_id)] = target_id
         else:
@@ -4246,9 +3999,7 @@ def _version_unmappable_historical_values(
         target_id = _stable_dhis2_uid("historical-data-element", element_id, parent_id)
         parent_label = str(parent.get("name") or parent_id)
         base_name = str(source_element.get("name") or element_id)
-        name = _limited_text(
-            f"{base_name}{policy.name_suffix} ({parent_label})", 230
-        )
+        name = _limited_text(f"{base_name}{policy.name_suffix} ({parent_label})", 230)
         short_name = _limited_text(name, 50)
         source_code = str(source_element.get("code") or element_id)
         code_suffix = f"_H_{hashlib.sha256(parent_id.encode()).hexdigest()[:8]}"
@@ -4280,18 +4031,13 @@ def _version_unmappable_historical_values(
     _assert_historical_target_compatibility(target, collections)
     package = _missing_historical_metadata(target, collections)
     existing_target_ids = {
-        str(item["id"])
-        for item in context.target_data_elements
-        if item.get("id")
+        str(item["id"]) for item in context.target_data_elements if item.get("id")
     }
     version_ids = {str(item["targetDataElement"]) for item in version_definitions}
     missing_memberships = version_ids - existing_target_ids
     artifact_run = run_id(f"historical-{scenario.id}-{context.job.id}")
     artifact_dir = (
-        scenario.job_state_dir(context.job.id)
-        / "runs"
-        / artifact_run
-        / "historical-metadata"
+        scenario.job_state_dir(context.job.id) / "runs" / artifact_run / "historical-metadata"
     )
     plan = {
         "scenario": scenario.id,
@@ -4301,9 +4047,7 @@ def _version_unmappable_historical_values(
             {key: value for key, value in item.items() if key != "metadata"}
             for item in version_definitions
         ],
-        "objectsToCreate": {
-            key: len(value) for key, value in package.items() if value
-        },
+        "objectsToCreate": {key: len(value) for key, value in package.items() if value},
         "dataSetMembershipsToAdd": sorted(missing_memberships),
         "uidCollisionStrategy": policy.uid_collision_strategy,
         "clonedHistoricalGraphs": cloned_graphs,
@@ -4368,9 +4112,7 @@ def _version_unmappable_historical_values(
                     identifier="UID",
                     skip_sharing=scenario.metadata.skip_sharing,
                 )
-                _assert_success_response(
-                    validation, "Historical Data Set membership validation"
-                )
+                _assert_success_response(validation, "Historical Data Set membership validation")
                 validations.append({"stage": "attach", "response": validation})
                 _write_json(validation_path, validations)
                 if apply:
@@ -4382,9 +4124,7 @@ def _version_unmappable_historical_values(
                         identifier="UID",
                         skip_sharing=scenario.metadata.skip_sharing,
                     )
-                    _assert_success_response(
-                        commit, "Historical Data Set membership update"
-                    )
+                    _assert_success_response(commit, "Historical Data Set membership update")
                     commits.append({"stage": "attach", "response": commit})
                     _write_json(commit_path, commits)
             else:
@@ -4415,8 +4155,9 @@ def _version_unmappable_historical_values(
         )
 
     target_for_pair = {
-        (str(item["sourceDataElement"]), str(item["historicalCategoryCombo"])):
-        str(item["targetDataElement"])
+        (str(item["sourceDataElement"]), str(item["historicalCategoryCombo"])): str(
+            item["targetDataElement"]
+        )
         for item in version_definitions
     }
     rewritten = 0
@@ -4569,9 +4310,7 @@ def _clone_historical_category_graph(
         },
     }
     label_suffix = (
-        name_suffix
-        + " "
-        + hashlib.sha256(source_parent_id.encode("utf-8")).hexdigest()[:8]
+        name_suffix + " " + hashlib.sha256(source_parent_id.encode("utf-8")).hexdigest()[:8]
     )
 
     def clone_identity(
@@ -4583,10 +4322,7 @@ def _clone_historical_category_graph(
         result["id"] = target_id
         code = source.get("code")
         if code:
-            suffix = (
-                "_H_"
-                + hashlib.sha256(target_id.encode("utf-8")).hexdigest()[:8]
-            )
+            suffix = "_H_" + hashlib.sha256(target_id.encode("utf-8")).hexdigest()[:8]
             result["code"] = str(code)[: 50 - len(suffix)] + suffix
         name = source.get("name")
         if name:
@@ -4707,8 +4443,7 @@ def _historical_target_conflicts(
         "categoryCombos": "id,code,name,dataDimensionType,categories[id]",
         "categoryOptionCombos": "id,code,name,categoryCombo[id],categoryOptions[id]",
         "dataElements": (
-            "id,code,name,shortName,valueType,domainType,aggregationType,"
-            "categoryCombo[id]"
+            "id,code,name,shortName,valueType,domainType,aggregationType,categoryCombo[id]"
         ),
     }
     conflicts: list[str] = []
@@ -4724,9 +4459,7 @@ def _historical_target_conflicts(
             object_ids=ids,
             fields=fields[collection],
         )
-        expected_by_id = {
-            str(item["id"]): item for item in source_items if item.get("id")
-        }
+        expected_by_id = {str(item["id"]): item for item in source_items if item.get("id")}
         for item in existing:
             uid = str(item.get("id") or "")
             expected = expected_by_id.get(uid)
@@ -4734,9 +4467,7 @@ def _historical_target_conflicts(
                 continue
             if collection in {"categories", "categoryOptionCombos"}:
                 relation = "categoryOptions"
-                if _reference_ids(expected.get(relation)) != _reference_ids(
-                    item.get(relation)
-                ):
+                if _reference_ids(expected.get(relation)) != _reference_ids(item.get(relation)):
                     conflicts.append(f"{collection} {uid} {relation} differ")
             if collection == "categoryCombos" and _reference_ids(
                 expected.get("categories")
@@ -4749,17 +4480,13 @@ def _historical_target_conflicts(
             if collection == "dataElements":
                 conflicts.extend(
                     f"dataElements {uid} {conflict}"
-                    for conflict in _data_element_conflicts(
-                        expected, item, category_scheme="uid"
-                    )
+                    for conflict in _data_element_conflicts(expected, item, category_scheme="uid")
                 )
             # DHIS2 derives CategoryOptionCombo names from their option set. The
             # parent and complete option UID set above are the semantic identity;
             # comparing a generated label would create false conflicts across versions.
             identity_fields = (
-                ("code",)
-                if collection == "categoryOptionCombos"
-                else ("code", "name")
+                ("code",) if collection == "categoryOptionCombos" else ("code", "name")
             )
             for field in identity_fields:
                 left = expected.get(field)
@@ -4805,17 +4532,11 @@ def _missing_historical_metadata(
     return result
 
 
-def _target_payload(
-    context: TransferContext, data_values: list[dict[str, Any]]
-) -> dict[str, Any]:
+def _target_payload(context: TransferContext, data_values: list[dict[str, Any]]) -> dict[str, Any]:
     if context.target_data_set is None:
         raise PipelineError("Cannot build target payload without a target Data Set.")
     scheme = context.job.id_schemes.data_sets
-    selector = (
-        context.target_data_set.id
-        if scheme == "uid"
-        else context.target_data_set.code
-    )
+    selector = context.target_data_set.id if scheme == "uid" else context.target_data_set.code
     if not selector:
         raise PipelineError(
             f"Target Data Set has no {scheme.upper()} for the configured mapping strategy."
@@ -4868,14 +4589,10 @@ def _normalise_source_category_option_combos(
         "source.category_option_combos.audit.start",
         dataValues=len(data_values),
     )
-    current_combos = source.category_option_combos_for_category_combos(
-        current_combo_ids
-    )
+    current_combos = source.category_option_combos_for_category_combos(current_combo_ids)
     identifier_field = "id" if combo_scheme == "uid" else "code"
     current_by_identifier = {
-        str(item[identifier_field]): item
-        for item in current_combos
-        if item.get(identifier_field)
+        str(item[identifier_field]): item for item in current_combos if item.get(identifier_field)
     }
 
     historical_usage: Counter[tuple[str, str, str]] = Counter()
@@ -4895,18 +4612,16 @@ def _normalise_source_category_option_combos(
             continue
         value_combo_key = str(value_combo)
         current = current_by_identifier.get(value_combo_key)
-        if current is not None and _reference_uid(
-            current.get("categoryCombo")
-        ) == expected_combo_id:
+        if (
+            current is not None
+            and _reference_uid(current.get("categoryCombo")) == expected_combo_id
+        ):
             continue
-        historical_usage[
-            (data_element_key, value_combo_key, expected_combo_id)
-        ] += 1
+        historical_usage[(data_element_key, value_combo_key, expected_combo_id)] += 1
 
     if missing_data_elements:
         preview = ", ".join(
-            f"{key} ({count} values)"
-            for key, count in missing_data_elements.most_common(10)
+            f"{key} ({count} values)" for key, count in missing_data_elements.most_common(10)
         )
         raise PipelineError(
             "Source values reference Data Elements outside the configured source Data Set: "
@@ -4934,18 +4649,11 @@ def _normalise_source_category_option_combos(
         resource="categoryOptionCombos",
         root_key="categoryOptionCombos",
         object_ids=historical_ids,
-        fields=(
-            "id,code,name,categoryCombo[id,code,name],"
-            "categoryOptions[id,code,name]"
-        ),
+        fields=("id,code,name,categoryCombo[id,code,name],categoryOptions[id,code,name]"),
     )
-    historical_by_id = {
-        str(item["id"]): item for item in historical_objects if item.get("id")
-    }
+    historical_by_id = {str(item["id"]): item for item in historical_objects if item.get("id")}
 
-    current_by_semantics: dict[
-        str, dict[tuple[str, ...], dict[str, Any]]
-    ] = defaultdict(dict)
+    current_by_semantics: dict[str, dict[tuple[str, ...], dict[str, Any]]] = defaultdict(dict)
     for item in current_combos:
         parent_id = _reference_uid(item.get("categoryCombo"))
         identifier = item.get(identifier_field)
@@ -4996,8 +4704,7 @@ def _normalise_source_category_option_combos(
         raise PipelineError(
             "Source values use historical CategoryOptionCombos that cannot be mapped "
             "losslessly to the Data Elements' current CategoryCombos. Transfer stopped "
-            "before metadata or data commit: "
-            + "; ".join(unresolved[:10])
+            "before metadata or data commit: " + "; ".join(unresolved[:10])
         )
 
     destination_pairs = {
@@ -5058,9 +4765,7 @@ def _normalise_source_category_option_combos(
             "categoryOptions": list(options),
             "dataValues": count,
         }
-        for (source_id, target_id, options), count in sorted(
-            replacement_counts.items()
-        )
+        for (source_id, target_id, options), count in sorted(replacement_counts.items())
     ]
     remapped_count = sum(replacement_counts.values())
     report.update(
@@ -5154,14 +4859,10 @@ def _validate_target_category_option_combos(
         return
 
     _emit_progress(progress, "target.category_option_combos.audit.start")
-    target_combos = target.category_option_combos_for_category_combos(
-        current_combo_ids
-    )
+    target_combos = target.category_option_combos_for_category_combos(current_combo_ids)
     identifier_field = "id" if combo_scheme == "uid" else "code"
     target_by_identifier = {
-        str(item[identifier_field]): item
-        for item in target_combos
-        if item.get(identifier_field)
+        str(item[identifier_field]): item for item in target_combos if item.get(identifier_field)
     }
     conflicts: Counter[tuple[str, str, str]] = Counter()
     for value in data_values:
@@ -5170,14 +4871,10 @@ def _validate_target_category_option_combos(
         if not value_combo_key:
             continue
         element = data_elements.get(data_element_key)
-        expected_combo_id = (
-            _reference_uid(element.get("categoryCombo")) if element else None
-        )
+        expected_combo_id = _reference_uid(element.get("categoryCombo")) if element else None
         target_combo = target_by_identifier.get(value_combo_key)
         actual_combo_id = (
-            _reference_uid(target_combo.get("categoryCombo"))
-            if target_combo
-            else None
+            _reference_uid(target_combo.get("categoryCombo")) if target_combo else None
         )
         if not expected_combo_id or actual_combo_id != expected_combo_id:
             conflicts[
@@ -5220,9 +4917,7 @@ def _validate_target_chunks(
     period.  DHIS2 is authoritative here: using the indexes from its validation
     response avoids reimplementing version-specific opening/closing date rules.
     """
-    exclusion_enabled = (
-        context.job.organisation_units.synchronization.conflict_policy == "exclude"
-    )
+    exclusion_enabled = context.job.organisation_units.synchronization.conflict_policy == "exclude"
     responses: list[dict[str, Any]] = []
     accepted_chunks: list[dict[str, Any]] = []
     quarantined: list[dict[str, Any]] = []
@@ -5303,10 +4998,7 @@ def _validate_target_chunks(
         current_run_id=current_run_id,
         source_data_value_count=original_value_count,
     )
-    if (
-        original_value_count
-        and int(report["quarantinedDataValueCount"]) == original_value_count
-    ):
+    if original_value_count and int(report["quarantinedDataValueCount"]) == original_value_count:
         raise PipelineError(
             "E8031 quarantine would remove every source data value in this execution "
             f"window. Transfer blocked. Audit: {report['artifact']}"
@@ -5317,8 +5009,7 @@ def _validate_target_chunks(
         "target.dry_run.done",
         chunks=original_chunk_count,
         acceptedChunks=len(accepted_chunks),
-        acceptedDataValues=original_value_count
-        - int(report["quarantinedDataValueCount"]),
+        acceptedDataValues=original_value_count - int(report["quarantinedDataValueCount"]),
         quarantinedDataValues=report["quarantinedDataValueCount"],
     )
     return responses, accepted_chunks, report
@@ -5363,11 +5054,7 @@ def _validate_target_chunk_adaptive(
                 exc.body,
                 value_count=len(values),
             )
-            if (
-                exclusion_enabled
-                and exc.status_code == 409
-                and rejected_indexes is not None
-            ):
+            if exclusion_enabled and exc.status_code == 409 and rejected_indexes is not None:
                 rejected = set(rejected_indexes)
                 for candidate_index in rejected_indexes:
                     quarantined.append(
@@ -5375,8 +5062,7 @@ def _validate_target_chunk_adaptive(
                             "chunk": original_chunk_index,
                             "index": original_indexes[candidate_index],
                             "reason": (
-                                "Target organisation unit is not active for the "
-                                "data value period"
+                                "Target organisation unit is not active for the data value period"
                             ),
                             "dataValue": values[candidate_index],
                         }
@@ -5581,8 +5267,7 @@ def _import_target_chunk_adaptive(
     values = payload.get("dataValues")
     if not isinstance(values, list):
         raise PipelineError(
-            f"Target data import chunk {original_chunk_index} ({part}) has no "
-            "dataValues list."
+            f"Target data import chunk {original_chunk_index} ({part}) has no dataValues list."
         )
     if not values:
         return []
@@ -5842,17 +5527,11 @@ def _timeliness_quarantine_report(
     artifact: str | None = None
     if quarantined:
         artifact_path = _write_json(
-            state_dir
-            / "runs"
-            / current_run_id
-            / "data-value-quarantine"
-            / "e8031.json",
+            state_dir / "runs" / current_run_id / "data-value-quarantine" / "e8031.json",
             {
                 "runId": current_run_id,
                 "errorCode": "E8031",
-                "reason": (
-                    "Target organisation unit is not active for the data value period"
-                ),
+                "reason": ("Target organisation unit is not active for the data value period"),
                 "sourceDataValueCount": source_data_value_count,
                 "quarantinedDataValueCount": len(quarantined),
                 "groups": groups,
@@ -5886,9 +5565,7 @@ def _quarantine_invalid_data_values(
     quarantined: list[dict[str, Any]] = []
     for index, value in enumerate(data_values):
         raw_value = value.get("value")
-        if raw_value is None or (
-            isinstance(raw_value, str) and not raw_value.strip()
-        ):
+        if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
             quarantined.append(
                 {
                     "index": index,
@@ -5902,11 +5579,7 @@ def _quarantine_invalid_data_values(
     artifact: str | None = None
     if quarantined:
         artifact_path = _write_json(
-            state_dir
-            / "runs"
-            / current_run_id
-            / "data-value-quarantine"
-            / "e8120.json",
+            state_dir / "runs" / current_run_id / "data-value-quarantine" / "e8120.json",
             {
                 "runId": current_run_id,
                 "errorCode": "E8120",
@@ -5958,15 +5631,9 @@ def _review_payload(
         "organisationUnitConflictPolicy": (
             context.job.organisation_units.synchronization.conflict_policy
         ),
-        "detectedOrganisationUnitConflicts": list(
-            context.detected_organisation_unit_conflicts
-        ),
-        "organisationUnitQuarantineActive": bool(
-            context.detected_organisation_unit_conflicts
-        ),
-        "excludedSourceOrganisationUnitCount": len(
-            context.excluded_source_organisation_units
-        ),
+        "detectedOrganisationUnitConflicts": list(context.detected_organisation_unit_conflicts),
+        "organisationUnitQuarantineActive": bool(context.detected_organisation_unit_conflicts),
+        "excludedSourceOrganisationUnitCount": len(context.excluded_source_organisation_units),
         "excludedSourceOrganisationUnits": _organisation_unit_summary_payload(
             context.excluded_source_organisation_units
         ),
@@ -5992,18 +5659,12 @@ def _write_metadata_caches(
             "dataSet": asdict(context.source_data_set),
             "dataElements": list(context.source_data_elements),
             "organisationUnits": list(context.source_organisation_units),
-            "organisationUnitExclusions": _organisation_unit_exclusion_payload(
-                context.job
-            ),
+            "organisationUnitExclusions": _organisation_unit_exclusion_payload(context.job),
             "organisationUnitConflictPolicy": (
                 context.job.organisation_units.synchronization.conflict_policy
             ),
-            "detectedOrganisationUnitConflicts": list(
-                context.detected_organisation_unit_conflicts
-            ),
-            "excludedSourceOrganisationUnits": list(
-                context.excluded_source_organisation_units
-            ),
+            "detectedOrganisationUnitConflicts": list(context.detected_organisation_unit_conflicts),
+            "excludedSourceOrganisationUnits": list(context.excluded_source_organisation_units),
         },
     )
     _write_json(
@@ -6013,9 +5674,7 @@ def _write_metadata_caches(
             "dataSet": asdict(context.target_data_set) if context.target_data_set else None,
             "dataElements": list(context.target_data_elements),
             "organisationUnits": list(context.target_organisation_units),
-            "organisationUnitExclusions": _organisation_unit_exclusion_payload(
-                context.job
-            ),
+            "organisationUnitExclusions": _organisation_unit_exclusion_payload(context.job),
             "excludedSourceOrganisationUnits": _organisation_unit_summary_payload(
                 context.excluded_source_organisation_units
             ),
@@ -6032,21 +5691,14 @@ def _organisation_unit_exclusion_payload(
 def _organisation_unit_conflict_payload(
     conflicts: dict[str, tuple[str, ...]] | dict[str, list[str]],
 ) -> list[dict[str, Any]]:
-    return [
-        {"uid": uid, "reasons": list(conflicts[uid])}
-        for uid in sorted(conflicts)
-    ]
+    return [{"uid": uid, "reasons": list(conflicts[uid])} for uid in sorted(conflicts)]
 
 
 def _organisation_unit_quarantine_path(
     scenario: TransferScenario,
     job: TransferJobConfig,
 ) -> Path:
-    return (
-        scenario.job_state_dir(job.id)
-        / "cache"
-        / "organisation-unit-quarantine.json"
-    )
+    return scenario.job_state_dir(job.id) / "cache" / "organisation-unit-quarantine.json"
 
 
 def _write_organisation_unit_quarantine(
@@ -6093,9 +5745,7 @@ def _load_organisation_unit_quarantine(
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise PipelineError(
-            f"Organisation-unit quarantine manifest is unreadable: {path}"
-        ) from exc
+        raise PipelineError(f"Organisation-unit quarantine manifest is unreadable: {path}") from exc
     expected = {
         "scenario": scenario.id,
         "job": job.id,
@@ -6117,9 +5767,7 @@ def _load_organisation_unit_quarantine(
         )
     raw_conflicts = payload.get("detectedConflicts")
     if not isinstance(raw_conflicts, list):
-        raise PipelineError(
-            f"Organisation-unit quarantine manifest has no conflict list: {path}"
-        )
+        raise PipelineError(f"Organisation-unit quarantine manifest has no conflict list: {path}")
     conflicts: dict[str, tuple[str, ...]] = {}
     for item in raw_conflicts:
         if not isinstance(item, dict) or not item.get("uid"):
@@ -6142,8 +5790,7 @@ def _organisation_unit_summary_payload(
 ) -> list[dict[str, Any]]:
     fields = ("id", "code", "name", "path", "level")
     return [
-        {field: unit[field] for field in fields if unit.get(field) is not None}
-        for unit in units
+        {field: unit[field] for field in fields if unit.get(field) is not None} for unit in units
     ]
 
 
@@ -6173,22 +5820,16 @@ def _resolve_window(
         resolved_start = start or job.default_start
         resolved_end = end or job.default_end
         if resolved_start and resolved_end:
-            return date_window_period_bounds(
-                resolved_start, resolved_end, job.period_type
-            )
+            return date_window_period_bounds(resolved_start, resolved_end, job.period_type)
         return resolved_start, resolved_end
     resolved_start_period = start_period or job.default_start_period
     resolved_end_period = end_period or job.default_end_period
     if resolved_start_period and resolved_end_period:
-        return period_range_bounds(
-            resolved_start_period, resolved_end_period, job.period_type
-        )
+        return period_range_bounds(resolved_start_period, resolved_end_period, job.period_type)
     return job.default_start, job.default_end
 
 
-def _metadata_keys(
-    items: tuple[dict[str, Any], ...], scheme: str, label: str
-) -> set[str]:
+def _metadata_keys(items: tuple[dict[str, Any], ...], scheme: str, label: str) -> set[str]:
     field = "id" if scheme == "uid" else "code"
     keys: list[str] = []
     for item in items:
@@ -6201,9 +5842,7 @@ def _metadata_keys(
     return set(keys)
 
 
-def _metadata_by_key(
-    items: tuple[dict[str, Any], ...], scheme: str
-) -> dict[str, dict[str, Any]]:
+def _metadata_by_key(items: tuple[dict[str, Any], ...], scheme: str) -> dict[str, dict[str, Any]]:
     field = "id" if scheme == "uid" else "code"
     return {str(item[field]): item for item in items if item.get(field)}
 
@@ -6220,9 +5859,7 @@ def _data_value_key(value: dict[str, Any]) -> tuple[str, ...]:
     required = ("dataElement", "period", "orgUnit")
     missing = [field for field in required if not value.get(field)]
     if missing:
-        raise PipelineError(
-            f"Source data value is missing required fields: {', '.join(missing)}"
-        )
+        raise PipelineError(f"Source data value is missing required fields: {', '.join(missing)}")
     return tuple(
         str(value.get(field) or "")
         for field in (
@@ -6249,9 +5886,7 @@ def _normalise_data_value(value: dict[str, Any]) -> dict[str, Any]:
     return {key: child for key, child in value.items() if key in allowed_fields}
 
 
-def _assert_success_response(
-    response: Any, label: str, *, allow_warning: bool = False
-) -> None:
+def _assert_success_response(response: Any, label: str, *, allow_warning: bool = False) -> None:
     statuses: list[str] = []
     error_reports: list[Any] = []
 

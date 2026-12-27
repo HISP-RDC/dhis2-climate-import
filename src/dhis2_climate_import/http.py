@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import time
+from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-
 
 _GATEWAY_STATUS_CODES = frozenset({502, 503, 504, 520, 522, 524})
 _TRANSIENT_STATUS_CODES = frozenset({429, *_GATEWAY_STATUS_CODES})
@@ -57,10 +56,7 @@ def is_transient_http_error(exc: HttpRequestError) -> bool:
     if exc.status_code is not None:
         return False
     text = f"{exc.body} {exc}".lower()
-    return any(
-        marker in text
-        for marker in (*_INTERRUPTED_RESPONSE_MARKERS, *_DNS_FAILURE_MARKERS)
-    )
+    return any(marker in text for marker in (*_INTERRUPTED_RESPONSE_MARKERS, *_DNS_FAILURE_MARKERS))
 
 
 class JsonHttpClient:
@@ -137,9 +133,7 @@ class JsonHttpClient:
         url = f"{self.base_url}/{path.lstrip('/')}"
         if params:
             encoded_params = {
-                key: _query_value(value)
-                for key, value in params.items()
-                if value is not None
+                key: _query_value(value) for key, value in params.items() if value is not None
             }
             url = f"{url}?{urlencode(encoded_params, doseq=True)}"
         return url

@@ -1,8 +1,8 @@
 import json
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 
 from dhis2_climate_import.dhis2 import DataSetRef
 from dhis2_climate_import.errors import PipelineError
@@ -15,13 +15,13 @@ from dhis2_climate_import.transfer import (
     _prepare_metadata_package,
     _remove_existing_metadata_objects,
     _restrict_data_set_organisation_units,
-    _validate_target_chunks,
-    _validate_target_category_option_combos,
     _validate_metadata_package,
+    _validate_target_category_option_combos,
+    _validate_target_chunks,
     _version_unmappable_historical_values,
     is_transient_transfer_http_error,
-    reconcile_target_organisation_units,
     reconcile_target_metadata,
+    reconcile_target_organisation_units,
     repair_target_metadata,
     review_transfer,
     run_transfer,
@@ -64,9 +64,11 @@ class FakeTransferClient:
                 "name": "Temperature",
             },
         ]
-        self.target_units = target_units if target_units is not None else [
-            {"id": "OrgUnit00001", "code": "OU-1", "name": "Zone 1"}
-        ]
+        self.target_units = (
+            target_units
+            if target_units is not None
+            else [{"id": "OrgUnit00001", "code": "OU-1", "name": "Zone 1"}]
+        )
         self.global_target_elements = global_target_elements or []
 
     def resolve_data_set(self, selector):
@@ -116,9 +118,7 @@ class FakeTransferClient:
 
     def resolve_organisation_unit(self, selector):
         matches = [
-            unit
-            for unit in self.target_units
-            if selector in {unit.get("id"), unit.get("code")}
+            unit for unit in self.target_units if selector in {unit.get("id"), unit.get("code")}
         ]
         if len(matches) != 1:
             raise PipelineError(f"Organisation unit '{selector}' was not found uniquely.")
@@ -237,8 +237,7 @@ class TransferTests(unittest.TestCase):
             context = SimpleNamespace(job=scenario.get_job("weekly_climate"))
             target = SlowTarget()
             values = [
-                {"orgUnit": "OpenOrg0001", "period": "201701", "value": str(i)}
-                for i in range(4)
+                {"orgUnit": "OpenOrg0001", "period": "201701", "value": str(i)} for i in range(4)
             ]
 
             responses, accepted, report = _validate_target_chunks(
@@ -297,8 +296,7 @@ class TransferTests(unittest.TestCase):
             )
             target = SlowTarget()
             values = [
-                {"orgUnit": "OpenOrg0001", "period": "201701", "value": str(i)}
-                for i in range(4)
+                {"orgUnit": "OpenOrg0001", "period": "201701", "value": str(i)} for i in range(4)
             ]
 
             responses, report = _import_target_chunks(
@@ -360,8 +358,7 @@ class TransferTests(unittest.TestCase):
             )
             target = DisconnectingTarget()
             values = [
-                {"orgUnit": "OpenOrg0001", "period": "201701", "value": str(i)}
-                for i in range(4)
+                {"orgUnit": "OpenOrg0001", "period": "201701", "value": str(i)} for i in range(4)
             ]
             events: list[tuple[str, dict]] = []
 
@@ -482,9 +479,7 @@ class TransferTests(unittest.TestCase):
                         json.dumps(
                             {
                                 "response": {
-                                    "conflicts": [
-                                        {"errorCode": "E8031", "indexes": rejected}
-                                    ]
+                                    "conflicts": [{"errorCode": "E8031", "indexes": rejected}]
                                 }
                             }
                         ),
@@ -603,13 +598,7 @@ class TransferTests(unittest.TestCase):
                     "https://y.example.org/api/dataValueSets",
                     409,
                     json.dumps(
-                        {
-                            "response": {
-                                "conflicts": [
-                                    {"errorCode": "E8031", "indexes": [0]}
-                                ]
-                            }
-                        }
+                        {"response": {"conflicts": [{"errorCode": "E8031", "indexes": [0]}]}}
                     ),
                 )
 
@@ -653,13 +642,7 @@ class TransferTests(unittest.TestCase):
                     "https://y.example.org/api/dataValueSets",
                     409,
                     json.dumps(
-                        {
-                            "response": {
-                                "conflicts": [
-                                    {"errorCode": error_code, "indexes": [0]}
-                                ]
-                            }
-                        }
+                        {"response": {"conflicts": [{"errorCode": error_code, "indexes": [0]}]}}
                     ),
                 )
 
@@ -689,13 +672,7 @@ class TransferTests(unittest.TestCase):
                     current_run_id="transfer-test",
                 )
 
-            artifact = (
-                state_dir
-                / "runs"
-                / "transfer-test"
-                / "data-value-quarantine"
-                / "e8031.json"
-            )
+            artifact = state_dir / "runs" / "transfer-test" / "data-value-quarantine" / "e8031.json"
             self.assertTrue(artifact.exists())
             payload = json.loads(artifact.read_text(encoding="utf-8"))
             self.assertEqual(payload["quarantinedDataValueCount"], 1)
@@ -843,9 +820,7 @@ class TransferTests(unittest.TestCase):
                     "shortName": "Climate Weekly",
                     "periodType": "Weekly",
                     "dataSetElements": [],
-                    "organisationUnits": [
-                        {"id": uid} for uid in sorted(self.assignments)
-                    ],
+                    "organisationUnits": [{"id": uid} for uid in sorted(self.assignments)],
                 }
 
             def import_metadata(
@@ -863,13 +838,9 @@ class TransferTests(unittest.TestCase):
                     for item in payload.get("organisationUnits", []):
                         stored = dict(item)
                         parent_uid = (stored.get("parent") or {}).get("id")
-                        parent_path = (
-                            self.units[parent_uid]["path"] if parent_uid else ""
-                        )
+                        parent_path = self.units[parent_uid]["path"] if parent_uid else ""
                         stored["path"] = f"{parent_path}/{stored['id']}"
-                        stored["level"] = len(
-                            [part for part in stored["path"].split("/") if part]
-                        )
+                        stored["level"] = len([part for part in stored["path"].split("/") if part])
                         self.units[stored["id"]] = stored
                     for data_set in payload.get("dataSets", []):
                         self.assignments = {
@@ -1028,11 +999,7 @@ class TransferTests(unittest.TestCase):
 
             def metadata_objects_by_ids(self, **kwargs):
                 wanted = set(kwargs["object_ids"])
-                return [
-                    item
-                    for item in (root, blocked_source, included)
-                    if item["id"] in wanted
-                ]
+                return [item for item in (root, blocked_source, included) if item["id"] in wanted]
 
         class Target(FakeTransferClient):
             def __init__(self):
@@ -1048,9 +1015,7 @@ class TransferTests(unittest.TestCase):
 
             def metadata_objects_by_ids(self, **kwargs):
                 wanted = set(kwargs["object_ids"])
-                return [
-                    item for item in self.target_units if item["id"] in wanted
-                ]
+                return [item for item in self.target_units if item["id"] in wanted]
 
         with TemporaryDirectory() as tmp:
             scenario = _scenario(
@@ -1084,9 +1049,7 @@ class TransferTests(unittest.TestCase):
                 result["excludedSourceOrganisationUnits"][0]["id"],
                 "BlockedOu01",
             )
-            self.assertTrue(
-                Path(result["organisationUnitQuarantineArtifact"]).exists()
-            )
+            self.assertTrue(Path(result["organisationUnitQuarantineArtifact"]).exists())
 
             review = review_transfer(
                 scenario,
@@ -1145,11 +1108,7 @@ class TransferTests(unittest.TestCase):
                 return [self.unit]
 
             def metadata_objects_by_ids(self, **kwargs):
-                return (
-                    [self.unit]
-                    if self.unit["id"] in set(kwargs["object_ids"])
-                    else []
-                )
+                return [self.unit] if self.unit["id"] in set(kwargs["object_ids"]) else []
 
         with TemporaryDirectory() as tmp:
             scenario = _scenario(
@@ -1195,7 +1154,7 @@ class TransferTests(unittest.TestCase):
                             "dataElement": {"id": "DataEl00001"},
                             "categoryCombo": {"id": "OverrideCC1"},
                         }
-                    ]
+                    ],
                 }
 
         package = _data_set_membership_package(
@@ -1592,11 +1551,7 @@ class TransferTests(unittest.TestCase):
                         }
                     ],
                 }
-                return [
-                    item
-                    for uid in category_combo_ids
-                    for item in items.get(uid, [])
-                ]
+                return [item for uid in category_combo_ids for item in items.get(uid, [])]
 
             def metadata_objects_by_ids(
                 self,
@@ -1608,9 +1563,7 @@ class TransferTests(unittest.TestCase):
             ) -> list[dict]:
                 objects = {
                     "categoryOptionCombos": (
-                        self.category_option_combos_for_category_combos(
-                            ["HistoricCC1"]
-                        )
+                        self.category_option_combos_for_category_combos(["HistoricCC1"])
                     ),
                     "categoryCombos": [
                         {
@@ -1651,11 +1604,7 @@ class TransferTests(unittest.TestCase):
                         }
                     ],
                 }
-                return [
-                    item
-                    for item in objects.get(resource, [])
-                    if item.get("id") in object_ids
-                ]
+                return [item for item in objects.get(resource, []) if item.get("id") in object_ids]
 
         with TemporaryDirectory() as tmp:
             scenario = _scenario(
@@ -1830,16 +1779,12 @@ class TransferTests(unittest.TestCase):
 
             clone = report["clonedHistoricalGraphs"][0]
             cloned_parent = clone["targetCategoryCombo"]
-            cloned_combination = clone["uidMappings"]["categoryOptionCombos"][
-                "HistoricC01"
-            ]
+            cloned_combination = clone["uidMappings"]["categoryOptionCombos"]["HistoricC01"]
             historical_element = report["mappings"][0]["targetDataElement"]
             self.assertNotEqual(cloned_parent, "HistoricCC1")
             self.assertNotEqual(cloned_combination, "HistoricC01")
             self.assertEqual(rewritten[0]["dataElement"], historical_element)
-            self.assertEqual(
-                rewritten[0]["categoryOptionCombo"], cloned_combination
-            )
+            self.assertEqual(rewritten[0]["categoryOptionCombo"], cloned_combination)
             self.assertEqual(
                 target.objects["categoryCombos"]["HistoricCC1"]["categories"],
                 [],
@@ -1849,9 +1794,7 @@ class TransferTests(unittest.TestCase):
                 {"id": cloned_parent},
             )
             self.assertEqual(
-                target.objects["categoryOptionCombos"][cloned_combination][
-                    "categoryCombo"
-                ],
+                target.objects["categoryOptionCombos"][cloned_combination]["categoryCombo"],
                 {"id": cloned_parent},
             )
             self.assertNotIn("HistoricCat", target.objects["categories"])
@@ -1871,9 +1814,7 @@ class TransferTests(unittest.TestCase):
                     "id": "HistoricC01",
                     "name": "Medicine",
                     "categoryCombo": {"id": "HistoricCC1"},
-                    "categoryOptions": [
-                        {"id": "CategoryO01", "name": "Medicine"}
-                    ],
+                    "categoryOptions": [{"id": "CategoryO01", "name": "Medicine"}],
                 }
             ],
         )
@@ -1916,9 +1857,7 @@ class TransferTests(unittest.TestCase):
                     "id": "HistoricC01",
                     "name": "Speciality",
                     "categoryCombo": {"id": "HistoricCC1"},
-                    "categoryOptions": [
-                        {"id": "RemovedOp01", "name": "Speciality"}
-                    ],
+                    "categoryOptions": [{"id": "RemovedOp01", "name": "Speciality"}],
                 }
             ],
         )
@@ -2048,9 +1987,7 @@ class TransferTests(unittest.TestCase):
             scenario = _scenario(
                 Path(tmp),
                 chunk_size=5000,
-                organisation_unit_exclusions=(
-                    ("BlockedOu01", "Temporary hierarchy review"),
-                ),
+                organisation_unit_exclusions=(("BlockedOu01", "Temporary hierarchy review"),),
             )
             source = SourceWithExcludedSubtree("https://x.example.org")
             target = FakeTransferClient(
@@ -2111,9 +2048,7 @@ class TransferTests(unittest.TestCase):
             scenario = _scenario(
                 Path(tmp),
                 chunk_size=5000,
-                organisation_unit_exclusions=(
-                    ("UnknownOu01", "Temporary hierarchy review"),
-                ),
+                organisation_unit_exclusions=(("UnknownOu01", "Temporary hierarchy review"),),
             )
 
             with self.assertRaisesRegex(
@@ -2192,8 +2127,7 @@ class TransferTests(unittest.TestCase):
         class TimeoutSource(FakeTransferClient):
             def organisation_units_for_data_set(self, data_set_id):
                 return [
-                    {"id": f"OrgUnit0000{index}", "code": f"OU-{index}"}
-                    for index in range(1, 5)
+                    {"id": f"OrgUnit0000{index}", "code": f"OU-{index}"} for index in range(1, 5)
                 ]
 
             def export_data_values(self, **kwargs):
@@ -2223,8 +2157,7 @@ class TransferTests(unittest.TestCase):
             scenario = _scenario(Path(tmp), chunk_size=5000)
             source = TimeoutSource("https://x.example.org")
             target_units = [
-                {"id": f"OrgUnit0000{index}", "code": f"OU-{index}"}
-                for index in range(1, 5)
+                {"id": f"OrgUnit0000{index}", "code": f"OU-{index}"} for index in range(1, 5)
             ]
             target = FakeTransferClient(
                 "https://y.example.org",
@@ -2254,9 +2187,7 @@ class TransferTests(unittest.TestCase):
             scenario = _scenario(Path(tmp), chunk_size=5000)
             source = FakeTransferClient("https://x.example.org")
             source.elements[0]["valueType"] = "NUMBER"
-            target = FakeTransferClient(
-                "https://y.example.org", target_has_dataset=True
-            )
+            target = FakeTransferClient("https://y.example.org", target_has_dataset=True)
             target.elements[0]["valueType"] = "TEXT"
 
             with self.assertRaises(PipelineError):
@@ -2377,9 +2308,7 @@ class TransferTests(unittest.TestCase):
             source = FakeTransferClient("https://x.example.org")
             target = FakeTransferClient(
                 "https://y.example.org",
-                target_units=[
-                    {"id": "Different001", "code": "OU-1", "name": "Zone 1"}
-                ],
+                target_units=[{"id": "Different001", "code": "OU-1", "name": "Zone 1"}],
             )
 
             review = review_transfer(
@@ -2507,9 +2436,7 @@ class TransferTests(unittest.TestCase):
             [item["id"] for item in prepared["categoryOptionCombos"]],
             ["OptionCom001"],
         )
-        self.assertEqual(
-            prepared["dataSets"][0]["compulsoryDataElementOperands"], []
-        )
+        self.assertEqual(prepared["dataSets"][0]["compulsoryDataElementOperands"], [])
 
         filtered, removed = _remove_existing_metadata_objects(
             prepared, {"Combo000001", "DataEl00001"}
@@ -2577,9 +2504,7 @@ class TransferTests(unittest.TestCase):
             prepared["dataSets"][0]["dataSetElements"][0],
         )
         self.assertEqual(prepared["categoryOptionCombos"], [])
-        self.assertEqual(
-            prepared["dataSets"][0]["compulsoryDataElementOperands"], []
-        )
+        self.assertEqual(prepared["dataSets"][0]["compulsoryDataElementOperands"], [])
         self.assertEqual(
             report["removedDefaultReferences"],
             {
@@ -2670,9 +2595,7 @@ class TransferTests(unittest.TestCase):
         prepared, report = _prepare_metadata_package(source_package)
 
         repaired = next(
-            item
-            for item in prepared["categoryOptionCombos"]
-            if item["id"] == "OptionCombo3"
+            item for item in prepared["categoryOptionCombos"] if item["id"] == "OptionCombo3"
         )
         self.assertEqual(
             repaired["categoryOptions"],
@@ -2869,9 +2792,7 @@ class TransferTests(unittest.TestCase):
                 )
                 self.raw_values = raw_values or []
                 self.objects = {
-                    "categoryCombos": [
-                        {"id": "Combo000001", "name": "Sexe", "categories": []}
-                    ],
+                    "categoryCombos": [{"id": "Combo000001", "name": "Sexe", "categories": []}],
                     "categories": [
                         {
                             "id": "Category001",
@@ -2892,11 +2813,7 @@ class TransferTests(unittest.TestCase):
             def metadata_objects_by_ids(
                 self, *, resource, root_key, object_ids, fields, batch_size=40
             ):
-                return [
-                    item
-                    for item in self.objects.get(root_key, [])
-                    if item["id"] in object_ids
-                ]
+                return [item for item in self.objects.get(root_key, []) if item["id"] in object_ids]
 
             def user_organisation_unit_roots(self):
                 return [{"id": "OrgUnit00001", "name": "Root"}]
@@ -2941,9 +2858,7 @@ class TransferTests(unittest.TestCase):
             self.assertEqual(report["repair"]["categoryOptionCombosToCreate"], 1)
             self.assertEqual(report["repair"]["optionSets"]["referenced"], 1)
             self.assertEqual(report["repair"]["dataElementsToUpdate"], 1)
-            self.assertTrue(
-                report["assignments"]["validationPendingStructureCommit"]
-            )
+            self.assertTrue(report["assignments"]["validationPendingStructureCommit"])
             self.assertEqual(target.metadata_calls, [False])
             assignment = json.loads(
                 Path(report["assignments"]["artifact"]).read_text(encoding="utf-8")
@@ -2968,9 +2883,7 @@ class TransferTests(unittest.TestCase):
             self.assertTrue(apply_report["assignments"]["committed"])
 
             resumed_target = RepairTarget()
-            resumed_target.objects["categoryCombos"][0]["categories"] = [
-                {"id": "Category001"}
-            ]
+            resumed_target.objects["categoryCombos"][0]["categories"] = [{"id": "Category001"}]
             resumed_report = repair_target_metadata(
                 scenario,
                 RepairSource(),
@@ -2980,9 +2893,7 @@ class TransferTests(unittest.TestCase):
             )
             self.assertFalse(resumed_report["structure"]["required"])
             self.assertTrue(resumed_report["assignments"]["validated"])
-            self.assertFalse(
-                resumed_report["assignments"]["validationPendingStructureCommit"]
-            )
+            self.assertFalse(resumed_report["assignments"]["validationPendingStructureCommit"])
             self.assertEqual(resumed_target.metadata_calls, [False])
 
             incompatible_option_set_target = RepairTarget()
@@ -3021,9 +2932,7 @@ class TransferTests(unittest.TestCase):
             class FailingAssignmentTarget(RepairTarget):
                 def __init__(self):
                     super().__init__()
-                    self.objects["categoryCombos"][0]["categories"] = [
-                        {"id": "Category001"}
-                    ]
+                    self.objects["categoryCombos"][0]["categories"] = [{"id": "Category001"}]
 
                 def import_metadata(self, payload, *, commit, **kwargs):
                     if payload.get("dataElements"):
@@ -3159,8 +3068,8 @@ transfer:
   adaptive_chunking:
     minimum_chunk_size: {adaptive_minimum_chunk_size or min(500, chunk_size)}
     retry_before_split: {
-        adaptive_retry_before_split if adaptive_retry_before_split is not None else 1
-    }
+            adaptive_retry_before_split if adaptive_retry_before_split is not None else 1
+        }
     backoff_seconds: 0.001
   {f"source_period_batch_size: {source_period_batch_size}" if source_period_batch_size else ""}
   include_deleted: false
@@ -3279,11 +3188,7 @@ class _HistoricalSource:
                 }
             ],
         }
-        return [
-            item
-            for item in objects.get(resource, [])
-            if item.get("id") in object_ids
-        ]
+        return [item for item in objects.get(resource, []) if item.get("id") in object_ids]
 
 
 class _HistoricalTarget:
@@ -3346,9 +3251,7 @@ class _HistoricalTarget:
             for collection, items in payload.items():
                 if collection == "dataSets":
                     memberships = items[0].get("dataSetElements", [])
-                    linked_ids = {
-                        item["dataElement"]["id"] for item in memberships
-                    }
+                    linked_ids = {item["dataElement"]["id"] for item in memberships}
                     by_id = {item["id"]: item for item in self.linked}
                     by_id.update(self.objects["dataElements"])
                     self.linked = [by_id[uid] for uid in linked_ids]

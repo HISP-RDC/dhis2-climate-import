@@ -1,6 +1,6 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from dhis2_climate_import.cache import write_data_elements_cache, write_org_units_cache
 from dhis2_climate_import.config import load_pipeline_config

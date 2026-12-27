@@ -2,9 +2,12 @@
 
 ## Reporting a vulnerability
 
-Do not open a public issue containing a token, password, credential-bearing URL, health payload,
-or sensitive state report. Contact the repository maintainers through a private channel and share
-only the information required to reproduce the issue.
+Do not open a public issue. Use GitHub's private form instead:
+[report a vulnerability](https://github.com/HISP-RDC/dhis2-climate-import/security/advisories/new).
+
+Share only what is needed to reproduce the problem. Never send a token, password, credential-bearing
+URL, health payload, or sensitive state report. Only the latest version on `main` receives security
+fixes.
 
 ## Sensitive data
 

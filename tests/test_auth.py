@@ -19,14 +19,12 @@ class AuthTests(unittest.TestCase):
         )
 
     def test_basic_can_be_forced(self) -> None:
-        env = (
-            {
-                "DHIS2_AUTH_METHOD": "basic",
-                "DHIS2_PAT": "d2pat_token",
-                "DHIS2_USERNAME": "admin",
-                "DHIS2_PASSWORD": "district",
-            }
-        )
+        env = {
+            "DHIS2_AUTH_METHOD": "basic",
+            "DHIS2_PAT": "d2pat_token",
+            "DHIS2_USERNAME": "admin",
+            "DHIS2_PASSWORD": "district",
+        }
         headers = auth_headers(env)
         self.assertTrue(headers["Authorization"].startswith("Basic "))
         self.assertEqual(auth_options(env), {"username": "admin", "password": "district"})

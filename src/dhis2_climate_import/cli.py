@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+from typing import Any
 
 from .cache import (
     data_elements_cache_path,
@@ -19,28 +20,28 @@ from .cache import (
     write_org_units_cache,
 )
 from .config import PipelineConfig, load_pipeline_config
-from .diagnostics import diagnose_dhis2_access
 from .dhis2 import DHIS2Client
+from .diagnostics import diagnose_dhis2_access
 from .env import load_env_file
 from .errors import PipelineError, TransientPipelineError
 from .http import HttpRequestError, is_transient_http_error
 from .journal import TransferRunJournal
+from .locks import exclusive_lock
 from .notifications import send_climate_pipeline_notification
 from .ocs import OCSClient
 from .ocs_cleanup import cleanup_stale_ocs_jobs
 from .periods import date_window_period_bounds, period_range_bounds, relative_year_window
 from .pipeline import aggregate_job, import_job, review_import, run_monthly_imports
 from .reports import run_id, write_report
-from .locks import exclusive_lock
 from .transfer import (
-    reconcile_target_organisation_units,
     reconcile_target_metadata,
+    reconcile_target_organisation_units,
     repair_target_metadata,
     review_transfer,
     run_transfer,
 )
-from .transfer_orchestrator import orchestrate_transfer
 from .transfer_config import load_instance_registry, load_transfer_scenario
+from .transfer_orchestrator import orchestrate_transfer
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -157,7 +158,9 @@ def build_parser() -> argparse.ArgumentParser:
     aggregate.add_argument("--output")
     aggregate.set_defaults(func=cmd_aggregate)
 
-    review = subparsers.add_parser("review-import", help="Preview the import like Climate App review.")
+    review = subparsers.add_parser(
+        "review-import", help="Preview the import like Climate App review."
+    )
     review.add_argument("job_id")
     _add_window_args(review)
     _add_import_context_args(review)
@@ -261,19 +264,16 @@ def build_parser() -> argparse.ArgumentParser:
     transfer_reconcile_org_units = transfer_commands.add_parser(
         "reconcile-org-units",
         help=(
-            "Plan or create missing target organisation units with their source "
-            "parent hierarchy."
+            "Plan or create missing target organisation units with their source parent hierarchy."
         ),
     )
     transfer_reconcile_org_units.add_argument("job_id")
-    reconcile_org_units_mode = (
-        transfer_reconcile_org_units.add_mutually_exclusive_group(required=True)
+    reconcile_org_units_mode = transfer_reconcile_org_units.add_mutually_exclusive_group(
+        required=True
     )
     reconcile_org_units_mode.add_argument("--dry-run", action="store_true")
     reconcile_org_units_mode.add_argument("--apply", action="store_true")
-    transfer_reconcile_org_units.set_defaults(
-        func=cmd_transfer_reconcile_organisation_units
-    )
+    transfer_reconcile_org_units.set_defaults(func=cmd_transfer_reconcile_organisation_units)
 
     transfer_run = transfer_commands.add_parser(
         "run", help="Validate or apply a DHIS2-to-DHIS2 transfer."
@@ -708,9 +708,7 @@ def cmd_transfer_review(args: argparse.Namespace) -> None:
 
 def cmd_transfer_run(args: argparse.Namespace) -> None:
     _transfer_progress("instances.check.start", {})
-    _env, scenario, source, target = _transfer_runtime(
-        args, progress=_transfer_progress
-    )
+    _env, scenario, source, target = _transfer_runtime(args, progress=_transfer_progress)
     _transfer_progress(
         "instances.check.done",
         {"source": source.base_url, "target": target.base_url},
@@ -739,12 +737,8 @@ def cmd_transfer_run(args: argparse.Namespace) -> None:
 
 
 def cmd_transfer_run_window(args: argparse.Namespace) -> None:
-    _env, scenario, source, target = _transfer_runtime(
-        args, progress=_transfer_progress
-    )
-    journal = TransferRunJournal(
-        scenario.job_state_dir(args.job_id) / "journal.sqlite3"
-    )
+    _env, scenario, source, target = _transfer_runtime(args, progress=_transfer_progress)
+    journal = TransferRunJournal(scenario.job_state_dir(args.job_id) / "journal.sqlite3")
 
     def progress(event: str, details: dict[str, Any]) -> None:
         _transfer_progress(event, details)
@@ -792,9 +786,7 @@ def cmd_transfer_run_window(args: argparse.Namespace) -> None:
             ),
             "timelinessQuarantine": result["timelinessQuarantine"],
             "adaptiveChunking": result.get("adaptiveChunking", {}),
-            "dataValidationPendingMetadataCommit": result[
-                "dataValidationPendingMetadataCommit"
-            ],
+            "dataValidationPendingMetadataCommit": result["dataValidationPendingMetadataCommit"],
             "dataValidationPendingHistoricalMetadataCommit": result[
                 "dataValidationPendingHistoricalMetadataCommit"
             ],
@@ -804,9 +796,9 @@ def cmd_transfer_run_window(args: argparse.Namespace) -> None:
     )
 
 
-def _subprocess_window_runner(args: argparse.Namespace) -> Callable[
-    [str, str, int, int, str, str], dict[str, Any]
-]:
+def _subprocess_window_runner(
+    args: argparse.Namespace,
+) -> Callable[[str, str, int, int, str, str], dict[str, Any]]:
     def run(
         start: str,
         end: str,
@@ -881,9 +873,7 @@ def _subprocess_window_runner(args: argparse.Namespace) -> Callable[
 
 
 def cmd_transfer_reconcile_metadata(args: argparse.Namespace) -> None:
-    _env, scenario, source, target = _transfer_runtime(
-        args, progress=_transfer_progress
-    )
+    _env, scenario, source, target = _transfer_runtime(args, progress=_transfer_progress)
     with exclusive_lock(
         scenario.state_dir / "locks" / "metadata.lock",
         purpose=f"canonical metadata for {scenario.id}/{args.job_id}",
@@ -940,9 +930,7 @@ def cmd_transfer_reconcile_metadata(args: argparse.Namespace) -> None:
 
 
 def cmd_transfer_reconcile_organisation_units(args: argparse.Namespace) -> None:
-    _env, scenario, source, target = _transfer_runtime(
-        args, progress=_transfer_progress
-    )
+    _env, scenario, source, target = _transfer_runtime(args, progress=_transfer_progress)
     with exclusive_lock(
         scenario.state_dir / "locks" / "metadata.lock",
         purpose=f"organisation units for {scenario.id}/{args.job_id}",
@@ -960,9 +948,7 @@ def cmd_transfer_reconcile_organisation_units(args: argparse.Namespace) -> None:
 
 
 def cmd_transfer_repair_metadata(args: argparse.Namespace) -> None:
-    _env, scenario, source, target = _transfer_runtime(
-        args, progress=_transfer_progress
-    )
+    _env, scenario, source, target = _transfer_runtime(args, progress=_transfer_progress)
     with exclusive_lock(
         scenario.state_dir / "locks" / "metadata.lock",
         purpose=f"metadata repair for {scenario.id}/{args.job_id}",
@@ -1056,9 +1042,7 @@ def _transfer_runtime(
     args: argparse.Namespace,
     *,
     progress: Callable[[str, dict[str, Any]], None] | None = None,
-) -> tuple[
-    dict[str, str], Any, DHIS2Client, DHIS2Client
-]:
+) -> tuple[dict[str, str], Any, DHIS2Client, DHIS2Client]:
     file_env = load_env_file(args.env_file)
     env = {**file_env, **os.environ}
     registry = load_instance_registry(args.instances)
@@ -1168,11 +1152,7 @@ def _unique_elements(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _with_data_set_membership(element: dict[str, Any], data_set: dict[str, Any]) -> dict[str, Any]:
     result = {**element}
-    memberships = [
-        item
-        for item in result.get("dataSetMemberships", [])
-        if isinstance(item, dict)
-    ]
+    memberships = [item for item in result.get("dataSetMemberships", []) if isinstance(item, dict)]
     if not any(_data_set_ref_matches(item, data_set) for item in memberships):
         memberships.append(data_set)
     result["dataSetMemberships"] = memberships
@@ -1180,13 +1160,11 @@ def _with_data_set_membership(element: dict[str, Any], data_set: dict[str, Any])
 
 
 def _merge_data_set_memberships(target: dict[str, Any], source: dict[str, Any]) -> None:
-    memberships = [
-        item
-        for item in target.get("dataSetMemberships", [])
-        if isinstance(item, dict)
-    ]
+    memberships = [item for item in target.get("dataSetMemberships", []) if isinstance(item, dict)]
     for item in source.get("dataSetMemberships", []):
-        if isinstance(item, dict) and not any(_data_set_ref_matches(item, ref) for ref in memberships):
+        if isinstance(item, dict) and not any(
+            _data_set_ref_matches(item, ref) for ref in memberships
+        ):
             memberships.append(item)
     if memberships:
         target["dataSetMemberships"] = memberships
@@ -1254,13 +1232,9 @@ def _print_json(payload: Any) -> None:
 def _window_phase(event: str) -> str | None:
     if event.startswith("metadata.") or event.startswith("historical_data_elements."):
         return "metadata"
-    if event.startswith("source.export") or event.startswith(
-        "source.category_option_combos"
-    ):
+    if event.startswith("source.export") or event.startswith("source.category_option_combos"):
         return "exporting"
-    if event.startswith("target.dry_run") or event.startswith(
-        "target.category_option_combos"
-    ):
+    if event.startswith("target.dry_run") or event.startswith("target.category_option_combos"):
         return "validating"
     if event.startswith("target.import"):
         return "importing"
@@ -1292,52 +1266,30 @@ def _transfer_progress(event: str, details: dict[str, Any]) -> None:
         "metadata.reconcile.lock.wait": "Waiting for the target metadata lock",
         "metadata.reconcile.start": "Metadata synchronization started",
         "metadata.reconcile.done": "Metadata synchronization completed",
-        "organisation_units.reconcile.lock.wait": (
-            "Waiting for the target organisation-unit lock"
-        ),
-        "organisation_units.reconcile.start": (
-            "Auditing the organisation-unit hierarchy"
-        ),
-        "organisation_units.reconcile.plan": (
-            "Organisation-unit synchronization plan prepared"
-        ),
-        "organisation_units.validation.start": (
-            "Validating the target hierarchy"
-        ),
+        "organisation_units.reconcile.lock.wait": ("Waiting for the target organisation-unit lock"),
+        "organisation_units.reconcile.start": ("Auditing the organisation-unit hierarchy"),
+        "organisation_units.reconcile.plan": ("Organisation-unit synchronization plan prepared"),
+        "organisation_units.validation.start": ("Validating the target hierarchy"),
         "organisation_units.validation.done": "Target hierarchy validated",
-        "organisation_units.commit.start": (
-            "Creating missing organisation units"
-        ),
-        "organisation_units.commit.done": (
-            "Missing organisation units created"
-        ),
-        "organisation_units.verify.done": (
-            "Hierarchy and assignments verified after creation"
-        ),
-        "organisation_units.reconcile.done": (
-            "Organisation-unit synchronization completed"
-        ),
+        "organisation_units.commit.start": ("Creating missing organisation units"),
+        "organisation_units.commit.done": ("Missing organisation units created"),
+        "organisation_units.verify.done": ("Hierarchy and assignments verified after creation"),
+        "organisation_units.reconcile.done": ("Organisation-unit synchronization completed"),
         "target.organisation_units.audit.start": (
             "Checking Data Set organisation-unit assignments"
         ),
         "target.organisation_units.audit.done": (
             "Data Set organisation-unit assignments are compatible"
         ),
-        "historical_data_elements.audit.start": (
-            "Auditing historical Data Elements"
-        ),
-        "historical_data_elements.metadata.validate.start": (
-            "Validating historical metadata"
-        ),
+        "historical_data_elements.audit.start": ("Auditing historical Data Elements"),
+        "historical_data_elements.metadata.validate.start": ("Validating historical metadata"),
         "historical_data_elements.uid_collision.clone": (
             "Historical UID collision isolated through cloning"
         ),
         "historical_data_elements.quarantine": (
             "Values linked to invalid historical categories quarantined"
         ),
-        "historical_data_elements.audit.done": (
-            "Historical Data Element processing completed"
-        ),
+        "historical_data_elements.audit.done": ("Historical Data Element processing completed"),
         "source.export.start": "Source value export started",
         "source.export.request.start": "Source request started",
         "source.export.request.done": "Source request completed",
@@ -1357,15 +1309,9 @@ def _transfer_progress(event: str, details: dict[str, Any]) -> None:
         ),
         "target.dry_run.start": "Target value validation started",
         "target.dry_run.chunk.start": "Validating target chunk",
-        "target.dry_run.chunk.retry": (
-            "Retrying target validation chunk"
-        ),
-        "target.dry_run.chunk.split": (
-            "Target validation chunk split after timeout"
-        ),
-        "target.dry_run.chunk.minimum_failed": (
-            "Minimum target validation chunk still failing"
-        ),
+        "target.dry_run.chunk.retry": ("Retrying target validation chunk"),
+        "target.dry_run.chunk.split": ("Target validation chunk split after timeout"),
+        "target.dry_run.chunk.minimum_failed": ("Minimum target validation chunk still failing"),
         "target.dry_run.chunk.done": "Target chunk validated",
         "target.timeliness.quarantine": (
             "Values outside the organisation-unit active period quarantined"
@@ -1375,33 +1321,25 @@ def _transfer_progress(event: str, details: dict[str, Any]) -> None:
         "target.import.chunk.start": "Importing target chunk",
         "target.import.chunk.retry": "Retrying target import chunk",
         "target.import.chunk.split": "Target import chunk split after timeout",
-        "target.import.chunk.minimum_failed": (
-            "Minimum target import chunk still failing"
-        ),
+        "target.import.chunk.minimum_failed": ("Minimum target import chunk still failing"),
         "target.import.chunk.resume": "Target chunk already imported; resumed from checkpoint",
         "target.import.chunk.checkpoint": "Target chunk checkpoint recorded",
         "target.import.chunk.done": "Target chunk imported",
         "target.import.done": "Target value import completed",
         "orchestrator.slot.wait": "Waiting for an execution slot",
         "orchestrator.slot.acquired": "Execution slot acquired",
-        "orchestrator.interrupted.recovered": (
-            "Previously interrupted windows reclassified"
-        ),
+        "orchestrator.interrupted.recovered": ("Previously interrupted windows reclassified"),
         "orchestrator.start": "Parent execution started",
         "orchestrator.window.start": "Window started",
         "orchestrator.window.done": "Window completed",
         "orchestrator.window.skipped": "Previously successful window skipped",
-        "orchestrator.window.metadata_pending": (
-            "Window waiting for historical metadata commit"
-        ),
+        "orchestrator.window.metadata_pending": ("Window waiting for historical metadata commit"),
         "orchestrator.window.retry": "Window retry scheduled",
         "orchestrator.done": "Parent execution completed",
         "transfer.done": "Transfer completed",
         "transfer.failed": "Transfer interrupted",
     }
-    rendered_details = " | ".join(
-        f"{key}={value}" for key, value in details.items()
-    )
+    rendered_details = " | ".join(f"{key}={value}" for key, value in details.items())
     suffix = f" | {rendered_details}" if rendered_details else ""
     timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
     print(
@@ -1435,11 +1373,8 @@ def _format_http_error(exc: HttpRequestError) -> str:
         conflicts = _dhis2_error_details(exc.body)
         if conflicts:
             return (
-                f"{exc.method} {exc.url} failed with 409.\n"
-                "DHIS2 conflict details:\n"
-            ) + "\n".join(
-                f"- {item}" for item in conflicts[:20]
-            )
+                f"{exc.method} {exc.url} failed with 409.\nDHIS2 conflict details:\n"
+            ) + "\n".join(f"- {item}" for item in conflicts[:20])
     return message
 
 
@@ -1455,10 +1390,7 @@ def _dhis2_error_details(body: str) -> list[str]:
 
     details: list[str] = []
     fallback_messages = {
-        "E8024": (
-            "Data Set + Data Element is not usable with the supplied "
-            "CategoryOptionCombo"
-        ),
+        "E8024": ("Data Set + Data Element is not usable with the supplied CategoryOptionCombo"),
         "E8031": (
             "Organisation unit is not active for one or more supplied periods "
             "(check openingDate/closedDate)"

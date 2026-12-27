@@ -18,3 +18,4 @@
 - [Official sources](official-sources.md): DHIS2 and climate-tool documentation.
 - [Contributing](../CONTRIBUTING.md): development setup and required checks.
 - [Security](../SECURITY.md): secrets, sensitive data, and private disclosure.
+- [Changelog](../CHANGELOG.md): notable changes.

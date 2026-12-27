@@ -1,6 +1,6 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from dhis2_climate_import.journal import (
     ImportFingerprint,
@@ -63,9 +63,7 @@ class JournalTests(unittest.TestCase):
                 window_count=1,
                 attempt=1,
             )
-            self.assertEqual(
-                journal.mark_running_windows_interrupted(job_id="hospital"), 1
-            )
+            self.assertEqual(journal.mark_running_windows_interrupted(job_id="hospital"), 1)
             journal.start_window(
                 window_id="window-2",
                 run_id="parent-1",
