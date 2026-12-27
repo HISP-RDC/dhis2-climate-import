@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .errors import PipelineError
 from .ocs import OCSClient
-
 
 _ACTIVE_STATUSES = frozenset({"accepted", "running", "retrying"})
 
@@ -32,9 +32,9 @@ def cleanup_stale_ocs_jobs(
         raise PipelineError(f"OCS native job store not found: {job_store}")
 
     records = _load_records(job_store)
-    reference = now or datetime.now(timezone.utc)
+    reference = now or datetime.now(UTC)
     if reference.tzinfo is None:
-        reference = reference.replace(tzinfo=timezone.utc)
+        reference = reference.replace(tzinfo=UTC)
 
     candidates: list[dict[str, Any]] = []
     ignored_without_timestamp = 0
@@ -102,9 +102,7 @@ def cleanup_stale_ocs_jobs(
         "datasetIDs": sorted(dataset_ids),
         "olderThanHours": older_than_hours,
         "activeJobCount": sum(
-            1
-            for record in records
-            if str(record.get("status") or "").lower() in _ACTIVE_STATUSES
+            1 for record in records if str(record.get("status") or "").lower() in _ACTIVE_STATUSES
         ),
         "candidateCount": len(candidates),
         "candidates": candidates,
@@ -134,5 +132,5 @@ def _record_timestamp(record: dict[str, Any]) -> datetime | None:
             value = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
         except ValueError:
             continue
-        return value.replace(tzinfo=value.tzinfo or timezone.utc).astimezone(timezone.utc)
+        return value.replace(tzinfo=value.tzinfo or UTC).astimezone(UTC)
     return None

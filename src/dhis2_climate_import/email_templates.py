@@ -121,28 +121,30 @@ def render_admin_email(brand: EmailBrand, context: PipelineEmailContext) -> Rend
     subject = f"[{brand.name}] {status} — {context.host_name}"
     jobs_text = "\n".join(f"- {job}" for job in context.jobs) or f"- {labels['none']}"
     failures_text = (
-        "\n".join(f"- {failure}" for failure in context.failures)
-        or f"- {labels['none']}"
+        "\n".join(f"- {failure}" for failure in context.failures) or f"- {labels['none']}"
     )
-    text = "\n".join(
-        [
-            title,
-            intro,
-            "",
-            f"{labels['window']}: {context.period_window}",
-            f"{labels['duration']}: {context.duration}",
-            f"{labels['host']}: {context.host_name}",
-            f"{labels['exit']}: {context.exit_status}",
-            "",
-            f"{labels['jobs']}:",
-            jobs_text,
-            "",
-            f"{labels['failures']}:",
-            failures_text,
-            "",
-            f"{labels['logs']}: journalctl -u dhis2-climate-pipeline.service",
-        ]
-    ) + "\n"
+    text = (
+        "\n".join(
+            [
+                title,
+                intro,
+                "",
+                f"{labels['window']}: {context.period_window}",
+                f"{labels['duration']}: {context.duration}",
+                f"{labels['host']}: {context.host_name}",
+                f"{labels['exit']}: {context.exit_status}",
+                "",
+                f"{labels['jobs']}:",
+                jobs_text,
+                "",
+                f"{labels['failures']}:",
+                failures_text,
+                "",
+                f"{labels['logs']}: journalctl -u dhis2-climate-pipeline.service",
+            ]
+        )
+        + "\n"
+    )
     details = _details_table(
         [
             (labels["window"], context.period_window),
@@ -163,8 +165,8 @@ def render_admin_email(brand: EmailBrand, context: PipelineEmailContext) -> Rend
         {escape(intro)}
       </p>
       {details}
-      {_section(labels['jobs'], jobs_html, brand)}
-      {_section(labels['failures'], failures_html, brand)}
+      {_section(labels["jobs"], jobs_html, brand)}
+      {_section(labels["failures"], failures_html, brand)}
       <div style="margin-top:24px;padding:14px 16px;background:#0b1739;border-radius:8px;color:#dce6ff;font-family:Consolas,Monaco,monospace;font-size:12px;line-height:1.5;">
         journalctl -u dhis2-climate-pipeline.service
       </div>

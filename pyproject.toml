@@ -1,8 +1,12 @@
 [project]
 name = "dhis2-climate-import"
 version = "0.1.0"
-description = "Reliable climate data import orchestration for DHIS2 Climate App deployments."
+description = "Weekly climate data import into DHIS2 through Open Climate Service, and Data Set transfer between DHIS2 instances."
 readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "HISP DRC engineering team" }]
+keywords = ["dhis2", "climate", "era5-land", "chirps", "public-health"]
 requires-python = ">=3.12"
 dependencies = [
     "dhis2-client @ git+https://github.com/dhis2/dhis2-python-client.git@v0.3.1",
@@ -14,6 +18,7 @@ dhis2-climate-import = "dhis2_climate_import.cli:main"
 [project.urls]
 Repository = "https://github.com/HISP-RDC/dhis2-climate-import"
 Documentation = "https://github.com/HISP-RDC/dhis2-climate-import/tree/main/docs"
+Changelog = "https://github.com/HISP-RDC/dhis2-climate-import/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["uv_build>=0.12.17,<0.13.0"]
@@ -29,3 +34,8 @@ include = ["src", "tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP", "W"]
+# The formatter wraps code at line-length; long strings and HTML templates stay as they are.
+ignore = ["E501"]

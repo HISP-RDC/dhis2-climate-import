@@ -48,7 +48,7 @@ The transfer pipeline can:
 - classify permanent exit code `2` and temporary exit code `75`;
 - retry temporary failures with bounded exponential backoff;
 - preserve historical category semantics through versioned Data Elements;
-- quarantine values that are empty, inactive for their organisation-unit period, or linked to an
+- quarantine values that are empty, inactive for their organisation-unit period, or linked to a
   safely isolated historical conflict.
 
 ## Strict boundaries
@@ -92,8 +92,8 @@ complete execution by itself.
 ```yaml
 jobs:
   - id: hospital_service
-    source_data_set: OeWrFwkFMvf
-    target_data_set: OeWrFwkFMvf
+    source_data_set: <SOURCE_DATA_SET_UID>
+    target_data_set: <TARGET_DATA_SET_UID>
     period_type: month
     default_start_period: 2017-01
     default_end_period: 2019-12

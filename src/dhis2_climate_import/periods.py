@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import calendar
-from datetime import date, datetime, timedelta
 import re
+from datetime import date, datetime, timedelta
 
 from .errors import PipelineError
 
@@ -72,7 +72,9 @@ def period_range_bounds(start_period: str, end_period: str, period_type: str) ->
 
 
 def period_labels_between(start: str, end: str, period_type: str) -> list[str]:
-    return [format_period(period, period_type) for period in periods_between(start, end, period_type)]
+    return [
+        format_period(period, period_type) for period in periods_between(start, end, period_type)
+    ]
 
 
 def period_date_windows(
@@ -108,7 +110,9 @@ def date_window_period_bounds(start: str, end: str, period_type: str) -> tuple[s
             (end_date + timedelta(days=7 - end_date.isoweekday())).isoformat(),
         )
     if period_type == "month":
-        return date(start_date.year, start_date.month, 1).isoformat(), _month_end(end_date).isoformat()
+        return date(start_date.year, start_date.month, 1).isoformat(), _month_end(
+            end_date
+        ).isoformat()
     if period_type == "year":
         return date(start_date.year, 1, 1).isoformat(), date(end_date.year, 12, 31).isoformat()
     raise PipelineError(f"Unsupported period_type: {period_type}")

@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import textwrap
 import unittest
-
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PIPELINE_SCRIPT = PROJECT_ROOT / "deploy" / "systemd" / "dhis2-climate-pipeline.sh"
@@ -147,9 +146,7 @@ class SystemdClimatePipelineTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         ingestion_calls = [call for call in calls if "ingest-dataset" in call]
-        apply_calls = [
-            call for call in calls if "import-dhis2" in call and "--apply" in call
-        ]
+        apply_calls = [call for call in calls if "import-dhis2" in call and "--apply" in call]
         self.assertEqual(len(ingestion_calls), 3)
         self.assertEqual(len(apply_calls), 3)
         self.assertEqual(len(checkpoints), 3)

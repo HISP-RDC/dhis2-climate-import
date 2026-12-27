@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .errors import PipelineError, TransientPipelineError
 from .http import JsonHttpClient
@@ -24,7 +25,7 @@ class OCSClient:
         self.job_timeout_seconds = job_timeout_seconds
 
     @classmethod
-    def from_env(cls, env: dict[str, str]) -> "OCSClient":
+    def from_env(cls, env: dict[str, str]) -> OCSClient:
         base_url = env.get("CLIMATE_SERVICE_BASE_URL", "http://127.0.0.1:9000")
         http_timeout = _positive_float(env, "CLIMATE_SERVICE_HTTP_TIMEOUT_SECONDS", 60.0)
         poll_seconds = _positive_float(env, "CLIMATE_SERVICE_POLL_SECONDS", 5.0)
@@ -66,7 +67,9 @@ class OCSClient:
             return response
         job_id = str(response.get("ingestion_id", "")).strip()
         if not job_id:
-            raise PipelineError("OCS accepted the asynchronous ingestion without returning a job id")
+            raise PipelineError(
+                "OCS accepted the asynchronous ingestion without returning a job id"
+            )
         _emit(progress, "ocs.ingestion.queued", job=job_id, status=status)
         return self.wait_for_ingestion(job_id, progress=progress)
 

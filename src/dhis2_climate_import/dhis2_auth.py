@@ -27,7 +27,7 @@ def auth_headers(env: dict[str, str]) -> dict[str, str]:
     username = env.get("DHIS2_USERNAME", "").strip()
     password = env.get("DHIS2_PASSWORD", "").strip()
     if method in {"auto", "basic"} and username and password:
-        token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("ascii")
+        token = base64.b64encode(f"{username}:{password}".encode()).decode("ascii")
         return {"Authorization": f"Basic {token}"}
     _raise_missing_auth(method)
 
@@ -41,9 +41,7 @@ def _auth_method(env: dict[str, str]) -> str:
 
 def _raise_missing_auth(method: str) -> None:
     if method == "basic":
-        raise PipelineError(
-            "DHIS2_AUTH_METHOD=basic requires DHIS2_USERNAME and DHIS2_PASSWORD."
-        )
+        raise PipelineError("DHIS2_AUTH_METHOD=basic requires DHIS2_USERNAME and DHIS2_PASSWORD.")
     if method == "pat":
         raise PipelineError("DHIS2_AUTH_METHOD=pat requires DHIS2_PAT.")
     raise PipelineError("DHIS2_PAT or DHIS2_USERNAME/DHIS2_PASSWORD is required.")

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from .dhis2_auth import auth_headers
@@ -28,12 +28,14 @@ class DataSetRef:
 
 
 class DHIS2Client:
-    def __init__(self, base_url: str, *, http: Any | None = None, headers: dict[str, str] | None = None):
+    def __init__(
+        self, base_url: str, *, http: Any | None = None, headers: dict[str, str] | None = None
+    ):
         self.base_url = base_url.rstrip("/")
         self.http = http or JsonHttpClient(self.base_url, headers=headers)
 
     @classmethod
-    def from_env(cls, env: dict[str, str]) -> "DHIS2Client":
+    def from_env(cls, env: dict[str, str]) -> DHIS2Client:
         base_url = _normalise_base_url(env.get("DHIS2_BASE_URL", "").strip())
         if not base_url:
             raise PipelineError("DHIS2_BASE_URL is required in .env or environment.")
@@ -131,9 +133,7 @@ class DHIS2Client:
             )
             items = response.get(root_key)
             if not isinstance(items, list):
-                raise PipelineError(
-                    f"DHIS2 response did not contain a '{root_key}' list."
-                )
+                raise PipelineError(f"DHIS2 response did not contain a '{root_key}' list.")
             objects.extend(item for item in items if isinstance(item, dict))
         return _unique_by_id(objects)
 
@@ -216,9 +216,7 @@ class DHIS2Client:
             )
             batch_values = payload.get("dataValues")
             if not isinstance(batch_values, list):
-                raise PipelineError(
-                    "DHIS2 raw data audit did not return a dataValues list."
-                )
+                raise PipelineError("DHIS2 raw data audit did not return a dataValues list.")
             values.extend(item for item in batch_values if isinstance(item, dict))
             if len(values) >= limit:
                 break
@@ -288,9 +286,7 @@ class DHIS2Client:
         organisation_units = details.get("organisationUnits")
         if not isinstance(organisation_units, list):
             return []
-        return _unique_by_id(
-            [item for item in organisation_units if isinstance(item, dict)]
-        )
+        return _unique_by_id([item for item in organisation_units if isinstance(item, dict)])
 
     def resolve_organisation_unit(self, selector: str) -> dict[str, Any]:
         if _looks_like_uid(selector):
@@ -475,7 +471,9 @@ class DHIS2Client:
     def trigger_analytics_tables(self) -> dict[str, Any]:
         return self.http.request_json("POST", "/api/resourceTables/analytics")
 
-    def analytics(self, *, dimensions: list[str], params: dict[str, Any] | None = None) -> dict[str, Any]:
+    def analytics(
+        self, *, dimensions: list[str], params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         query_params: dict[str, Any] = {"dimension": dimensions, "skipMeta": "false"}
         if params:
             query_params.update(params)

@@ -47,7 +47,7 @@ CLI=.venv/bin/dhis2-climate-import
 
 $CLI --env-file .env check-dhis2
 $CLI --env-file .env cache-org-units --level 3 --refresh
-$CLI --env-file .env cache-data-elements --data-set mck6wRvBafz --refresh
+$CLI --env-file .env cache-data-elements --data-set <CLIMATE_DATA_SET_UID> --refresh
 $CLI list-jobs
 ```
 
@@ -97,10 +97,6 @@ $CLI --env-file .env import-dhis2 vegetation_ndvi_weekly \
   --start-period 2026-W39 --end-period 2026-W40 --dry-run
 ```
 
-$CLI --env-file .env ingest-dataset vegetation_ndvi_weekly \
- --start-period 2017-W01 \
- --end-period 2017-W52 \
- --publish || break
 After an accepted dry-run:
 
 ```bash

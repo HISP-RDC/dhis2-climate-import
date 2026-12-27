@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import asdict
 import hashlib
 import json
-from pathlib import Path
 import time
+from collections.abc import Callable
+from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from .dhis2 import DHIS2Client
@@ -24,7 +24,6 @@ from .transfer import (
     run_transfer,
 )
 from .transfer_config import TransferScenario
-
 
 WindowRunner = Callable[[str, str, int, int, str, str], dict[str, Any]]
 
@@ -48,7 +47,7 @@ def orchestrate_transfer(
     window_runner: WindowRunner | None = None,
 ) -> dict[str, Any]:
     """Run a transfer as restartable, bounded-memory execution windows."""
-    job = scenario.get_job(job_id)
+    scenario.get_job(job_id)  # fail early on an unknown job
     state_dir = scenario.job_state_dir(job_id)
     state_dir.mkdir(parents=True, exist_ok=True)
     _emit(
@@ -107,8 +106,7 @@ def _orchestrate_locked(
     job = scenario.get_job(job_id)
     organisation_unit_policy = job.organisation_units.synchronization
     reconcile_organisation_units = (
-        organisation_unit_policy.enabled
-        and organisation_unit_policy.run_before_transfer
+        organisation_unit_policy.enabled and organisation_unit_policy.run_before_transfer
     )
     metadata_enabled = scenario.metadata.synchronization.enabled
     if metadata_enabled or reconcile_organisation_units:
@@ -163,8 +161,7 @@ def _orchestrate_locked(
                     "committed": False,
                     "status": "pending_organisation_units",
                     "nextStep": (
-                        "Apply the validated organisation-unit plan before metadata "
-                        "validation."
+                        "Apply the validated organisation-unit plan before metadata validation."
                     ),
                 }
             else:
@@ -209,10 +206,7 @@ def _orchestrate_locked(
             "status": "disabled",
         }
 
-    if not apply and (
-        metadata.get("requiresChanges")
-        or organisation_units.get("requiresChanges")
-    ):
+    if not apply and (metadata.get("requiresChanges") or organisation_units.get("requiresChanges")):
         return {
             "runId": None,
             "scenario": scenario.id,
@@ -265,17 +259,13 @@ def _orchestrate_locked(
     )
     config_hash = _sha256_file(scenario.path)
     quarantine_hash: str | None = None
-    quarantine_artifact = organisation_units.get(
-        "organisationUnitQuarantineArtifact"
-    )
+    quarantine_artifact = organisation_units.get("organisationUnitQuarantineArtifact")
     if quarantine_artifact:
         quarantine_path = Path(str(quarantine_artifact))
         if quarantine_path.exists():
             quarantine_hash = _sha256_file(quarantine_path)
     execution_hash = (
-        hashlib.sha256(
-            f"{config_hash}:{quarantine_hash}".encode("utf-8")
-        ).hexdigest()
+        hashlib.sha256(f"{config_hash}:{quarantine_hash}".encode()).hexdigest()
         if quarantine_hash
         else config_hash
     )
@@ -358,9 +348,7 @@ def _orchestrate_locked(
 
     try:
         for index, (window_start, window_end) in enumerate(windows, start=1):
-            window_artifact_dir = (
-                run_dir / "windows" / f"{window_start}__{window_end}"
-            )
+            window_artifact_dir = run_dir / "windows" / f"{window_start}__{window_end}"
             fingerprint = _fingerprint(
                 scenario,
                 source,
@@ -375,9 +363,7 @@ def _orchestrate_locked(
             if (
                 job.transfer.execution.resume
                 and not force
-                and journal.has_successful_window(
-                    fingerprint=fingerprint, dry_run=not apply
-                )
+                and journal.has_successful_window(fingerprint=fingerprint, dry_run=not apply)
             ):
                 skipped += 1
                 item = {
@@ -442,29 +428,18 @@ def _orchestrate_locked(
                     quarantined_value_count = int(
                         timeliness_quarantine.get("quarantinedDataValueCount") or 0
                     )
-                    invalid_value_quarantine = (
-                        result.get("invalidDataValueQuarantine") or {}
-                    )
+                    invalid_value_quarantine = result.get("invalidDataValueQuarantine") or {}
                     invalid_value_count = int(
                         invalid_value_quarantine.get("quarantinedDataValueCount") or 0
                     )
-                    historical_data_elements = (
-                        result.get("historicalDataElements") or {}
-                    )
-                    historical_value_quarantine = (
-                        historical_data_elements.get("quarantine") or {}
-                    )
+                    historical_data_elements = result.get("historicalDataElements") or {}
+                    historical_value_quarantine = historical_data_elements.get("quarantine") or {}
                     historical_value_count = int(
-                        historical_value_quarantine.get(
-                            "quarantinedDataValueCount"
-                        )
-                        or 0
+                        historical_value_quarantine.get("quarantinedDataValueCount") or 0
                     )
                     metadata_pending = bool(
                         result.get("dataValidationPendingMetadataCommit")
-                        or result.get(
-                            "dataValidationPendingHistoricalMetadataCommit"
-                        )
+                        or result.get("dataValidationPendingHistoricalMetadataCommit")
                     )
                     if metadata_pending:
                         if apply:
@@ -479,13 +454,9 @@ def _orchestrate_locked(
                             "status": "metadata_pending",
                             "attempt": attempt,
                             "sourceDataValueCount": source_count,
-                            "historicalDataElements": result.get(
-                                "historicalDataElements", {}
-                            ),
+                            "historicalDataElements": result.get("historicalDataElements", {}),
                             "reportPath": result.get("reportPath"),
-                            "durationSeconds": round(
-                                time.monotonic() - attempt_started, 2
-                            ),
+                            "durationSeconds": round(time.monotonic() - attempt_started, 2),
                         }
                         metadata_pending_windows.append(pending_item)
                         window_results.append(pending_item)
@@ -517,9 +488,7 @@ def _orchestrate_locked(
                         source_count=source_count,
                         counts=counts,
                         report_path=result.get("reportPath"),
-                        duration_seconds=round(
-                            time.monotonic() - attempt_started, 2
-                        ),
+                        duration_seconds=round(time.monotonic() - attempt_started, 2),
                     )
                     completed += 1
                     source_total += source_count
@@ -571,14 +540,10 @@ def _orchestrate_locked(
                         "counts": counts,
                         "reportPath": result.get("reportPath"),
                         "invalidDataValueQuarantine": invalid_value_quarantine,
-                        "historicalDataValueQuarantine": (
-                            historical_value_quarantine
-                        ),
+                        "historicalDataValueQuarantine": (historical_value_quarantine),
                         "timelinessQuarantine": timeliness_quarantine,
                         "adaptiveChunking": result.get("adaptiveChunking", {}),
-                        "durationSeconds": round(
-                            time.monotonic() - attempt_started, 2
-                        ),
+                        "durationSeconds": round(time.monotonic() - attempt_started, 2),
                     }
                     window_results.append(item)
                     _write_json(window_artifact_dir / "success.json", item)
@@ -588,9 +553,7 @@ def _orchestrate_locked(
                         window=f"{index}/{len(windows)}",
                         dataValues=source_count,
                         quarantinedDataValues=(
-                            quarantined_value_count
-                            + invalid_value_count
-                            + historical_value_count
+                            quarantined_value_count + invalid_value_count + historical_value_count
                         ),
                     )
                     last_error = None
@@ -603,14 +566,10 @@ def _orchestrate_locked(
                         status="failed",
                         error_type="transient" if transient else "permanent",
                         http_status=(
-                            exc.status_code
-                            if isinstance(exc, HttpRequestError)
-                            else None
+                            exc.status_code if isinstance(exc, HttpRequestError) else None
                         ),
                         error=str(exc),
-                        duration_seconds=round(
-                            time.monotonic() - attempt_started, 2
-                        ),
+                        duration_seconds=round(time.monotonic() - attempt_started, 2),
                     )
                     _write_json(
                         window_artifact_dir / f"failure-attempt-{attempt}.json",
@@ -691,11 +650,7 @@ def _orchestrate_locked(
             "metadataPendingWindows": len(metadata_pending_windows),
             "remainingWindows": max(
                 0,
-                len(windows)
-                - completed
-                - skipped
-                - len(failures)
-                - len(metadata_pending_windows),
+                len(windows) - completed - skipped - len(failures) - len(metadata_pending_windows),
             ),
             "sourceDataValueCount": source_total,
             "targetDataValueCount": (
@@ -737,9 +692,7 @@ def _orchestrate_locked(
             "organisationUnitQuarantineActive": bool(
                 getattr(context, "detected_organisation_unit_conflicts", ())
             ),
-            "excludedSourceOrganisationUnitCount": len(
-                excluded_source_organisation_units
-            ),
+            "excludedSourceOrganisationUnitCount": len(excluded_source_organisation_units),
             "excludedSourceOrganisationUnits": [
                 {
                     field: unit[field]
@@ -867,8 +820,7 @@ def _fingerprint(
 
 def _is_transient(exc: Exception) -> bool:
     return isinstance(exc, TransientPipelineError) or (
-        isinstance(exc, HttpRequestError)
-        and is_transient_transfer_http_error(exc)
+        isinstance(exc, HttpRequestError) and is_transient_transfer_http_error(exc)
     )
 
 
@@ -887,8 +839,6 @@ def _write_json(path: Path, payload: Any) -> Path:
     return path
 
 
-def _emit(
-    progress: ProgressCallback | None, event: str, **details: Any
-) -> None:
+def _emit(progress: ProgressCallback | None, event: str, **details: Any) -> None:
     if progress is not None:
         progress(event, details)

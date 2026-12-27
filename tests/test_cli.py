@@ -1,19 +1,19 @@
 import json
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 from dhis2_climate_import.cli import (
-    _dhis2_error_details,
     _check_transfer_instance,
+    _dhis2_error_details,
     _format_http_error,
     _is_transient_http_error,
     build_parser,
     cmd_list_jobs,
-    cmd_transfer_reconcile_organisation_units,
     cmd_transfer_reconcile_metadata,
+    cmd_transfer_reconcile_organisation_units,
     cmd_transfer_repair_metadata,
     cmd_transfer_run_window,
 )
@@ -213,13 +213,7 @@ class CliErrorFormattingTests(unittest.TestCase):
 
     def test_explains_e8031_when_server_omits_its_message(self) -> None:
         body = json.dumps(
-            {
-                "response": {
-                    "conflicts": [
-                        {"errorCode": "E8031", "indexes": [0, 1, 2]}
-                    ]
-                }
-            }
+            {"response": {"conflicts": [{"errorCode": "E8031", "indexes": [0, 1, 2]}]}}
         )
         error = HttpRequestError("POST", "https://example.org/api/dataValueSets", 409, body)
 

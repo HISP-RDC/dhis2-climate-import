@@ -1,6 +1,6 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from dhis2_climate_import.cache import (
     load_data_elements_cache,
@@ -38,14 +38,13 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(geojson["features"][0]["properties"]["level"], 3)
 
     def test_rejects_missing_geometry(self) -> None:
-        with TemporaryDirectory() as tmp:
-            with self.assertRaises(PipelineError):
-                write_org_units_cache(
-                    root_dir=Path(tmp),
-                    level=3,
-                    source_base_url="https://dhis2.example.org",
-                    organisation_units=[{"id": "OuLevel3001", "level": 3}],
-                )
+        with TemporaryDirectory() as tmp, self.assertRaises(PipelineError):
+            write_org_units_cache(
+                root_dir=Path(tmp),
+                level=3,
+                source_base_url="https://dhis2.example.org",
+                organisation_units=[{"id": "OuLevel3001", "level": 3}],
+            )
 
     def test_can_audit_and_skip_units_without_geometry(self) -> None:
         with TemporaryDirectory() as tmp:

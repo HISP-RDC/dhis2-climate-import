@@ -1,9 +1,21 @@
 # DHIS2 Climate Import
 
-Reliable Python orchestration for two complementary workflows:
+[![CI](https://github.com/HISP-RDC/dhis2-climate-import/actions/workflows/ci.yml/badge.svg)](https://github.com/HISP-RDC/dhis2-climate-import/actions/workflows/ci.yml)
+[![License: AGPL v3+](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
 
-- importing climate data prepared by Open Climate Service (OCS) into DHIS2;
-- transferring an aggregate Data Set and its dependencies between two DHIS2 instances.
+Weekly climate data in DHIS2, for every organisation unit, without manual work.
+
+This command-line tool does two things:
+
+- **import climate data into DHIS2**: rainfall, temperature, humidity, heat stress, and vegetation
+  indices, aggregated over organisation units by
+  [Open Climate Service](https://open-climate-service.dhis2.org/) (OCS);
+- **transfer an aggregate Data Set** and its dependencies between two DHIS2 instances.
+
+It is developed by HISP RDC. The imported series can feed the DHIS2 Climate App and
+[CHAP](https://chap.dhis2.org/) forecasting models such as
+[CHAP Disease Forecasting](https://github.com/HISP-RDC/chap_disease_forecasting).
 
 The project prioritizes validation before writes, bounded processing windows, restart safety,
 targeted quarantine, and auditable operations.
@@ -192,11 +204,12 @@ idempotent restarts.
 ## Quality checks
 
 ```bash
+make lint
 make check
 ```
 
-This compiles the Python modules, validates shell scripts, and runs the full test suite. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for contribution rules.
+`make lint` checks code style. `make check` compiles the Python modules, validates shell scripts, and
+runs the full test suite.
 
 ## Documentation
 
@@ -210,6 +223,12 @@ This compiles the Python modules, validates shell scripts, and runs the full tes
 - [DHIS2 transfer guarantees](docs/features.md)
 - [Official sources](docs/official-sources.md)
 
+## Contributing
+
+Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). Report a vulnerability privately, as described in
+[SECURITY.md](SECURITY.md).
+
 ## Compatibility
 
 - Python: 3.12+
@@ -219,6 +238,7 @@ This compiles the Python modules, validates shell scripts, and runs the full tes
 
 ## License
 
-No reuse license is currently declared. Before presenting the repository as open-source software
-or accepting external redistribution, the maintainers must select an appropriate license and add
-a `LICENSE` file.
+Copyright (C) 2026 HISP RDC. Free software under the
+[GNU Affero General Public License v3.0 or later](LICENSE): you may use, study, share, and modify
+it. If you distribute a modified version or offer it as a network service, you must publish its
+source under the same license.

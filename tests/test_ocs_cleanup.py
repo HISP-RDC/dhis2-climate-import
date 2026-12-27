@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
+import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from dhis2_climate_import.ocs_cleanup import cleanup_stale_ocs_jobs
 
@@ -66,7 +66,7 @@ class OCSCleanupTests(unittest.TestCase):
                 older_than_hours=48,
                 wait_seconds=120,
                 apply=True,
-                now=datetime(2026, 11, 18, 12, tzinfo=timezone.utc),
+                now=datetime(2026, 11, 18, 12, tzinfo=UTC),
             )
 
         self.assertEqual(result["candidateCount"], 1)
@@ -95,7 +95,7 @@ class OCSCleanupTests(unittest.TestCase):
                 older_than_hours=48,
                 wait_seconds=120,
                 apply=False,
-                now=datetime(2026, 11, 18, 12, tzinfo=timezone.utc),
+                now=datetime(2026, 11, 18, 12, tzinfo=UTC),
             )
 
         self.assertEqual(result["status"], "planned")
