@@ -9,7 +9,8 @@ Notable changes, newest first. The format follows
 
 - AGPL-3.0-or-later license, code of conduct, changelog, and citation file.
 - `make lint` and `make format`; CI checks code style.
-- Ebed Meleck named as author in the citation file, the package metadata, and the README.
+- Ebed Meleck Makoso named as author, with the HISP RDC Engineering Team, in the citation file, the
+  package metadata, and the README; the copyright line names the author.
 
 ### Fixed
 

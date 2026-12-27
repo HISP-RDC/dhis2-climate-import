@@ -13,8 +13,9 @@ This command-line tool does two things:
   [Open Climate Service](https://open-climate-service.dhis2.org/) (OCS);
 - **transfer an aggregate Data Set** and its dependencies between two DHIS2 instances.
 
-It is developed by HISP RDC. The imported series can feed the DHIS2 Climate App and
-[CHAP](https://chap.dhis2.org/) forecasting models such as
+It is developed by Ebed Meleck Makoso, with the HISP RDC Engineering Team. The
+imported series can feed the DHIS2 Climate App and [CHAP](https://chap.dhis2.org/) forecasting
+models such as
 [CHAP Disease Forecasting](https://github.com/HISP-RDC/chap_disease_forecasting).
 
 The project prioritizes validation before writes, bounded processing windows, restart safety,
@@ -238,11 +239,11 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Authors
 
-Designed and developed by Ebed Meleck, with the HISP RDC engineering team.
+Designed and developed by Ebed Meleck Makoso, with the HISP RDC Engineering Team.
 
 ## License
 
-Copyright (C) 2026 HISP RDC. Free software under the
+Copyright (C) 2026 Ebed Meleck Makoso. Free software under the
 [GNU Affero General Public License v3.0 or later](LICENSE): you may use, study, share, and modify
 it. If you distribute a modified version or offer it as a network service, you must publish its
 source under the same license.
