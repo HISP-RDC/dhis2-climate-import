@@ -236,6 +236,10 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
   production use.
 - OCS: deployed as a separate service; provider plugins and credentials are not bundled here.
 
+## Authors
+
+Designed and developed by Ebed Meleck, with the HISP RDC engineering team.
+
 ## License
 
 Copyright (C) 2026 HISP RDC. Free software under the

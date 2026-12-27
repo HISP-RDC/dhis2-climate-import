@@ -6,6 +6,8 @@ abstract: >-
   A command-line tool that imports weekly climate data into DHIS2 through Open
   Climate Service, and transfers aggregate Data Sets between DHIS2 instances.
 authors:
+  - given-names: Ebed
+    family-names: Meleck
   - name: HISP DRC engineering team
 version: 0.1.0
 license: AGPL-3.0-or-later
